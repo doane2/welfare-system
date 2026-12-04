@@ -1,0 +1,45 @@
+{
+  "name": "tally-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Crater LED Display Mission - tally API (isolated from welfare)",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "nodemon src/server.js",
+    "start": "node src/server.js",
+    "build": "prisma generate --schema=./prisma/schema.prisma",
+    "db:check": "node scripts/tallyPreflight.js",
+    "db:migrate": "node scripts/tallyPreflight.js && prisma migrate dev --schema=./prisma/schema.prisma",
+    "db:deploy": "node scripts/tallyPreflight.js && prisma migrate deploy --schema=./prisma/schema.prisma",
+    "db:studio": "prisma studio --schema=./prisma/schema.prisma",
+    "db:seed": "node prisma/seed.js"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "^6.19.3",
+    "@prisma/client": "^6.19.3",
+    "bcrypt": "^6.0.0",
+    "cors": "^2.8.6",
+    "date-fns": "^4.1.0",
+    "date-fns-tz": "^3.2.0",
+    "dotenv": "^17.3.1",
+    "exceljs": "^4.4.0",
+    "express": "^5.2.1",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "ioredis": "^5.3.2",
+    "jsonwebtoken": "^9.0.3",
+    "multer": "^2.1.1",
+    "node-cron": "^4.2.1",
+    "papaparse": "^5.4.1",
+    "pdf-parse": "^1.1.1",
+    "pdfjs-dist": "3.11.174",
+    "pdfkit": "^0.15.0",
+    "pg": "^8.20.0",
+    "prisma": "^6.19.3",
+    "resend": "^6.10.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  }
+}

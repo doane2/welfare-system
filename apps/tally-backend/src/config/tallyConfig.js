@@ -1,0 +1,21 @@
+module.exports = {
+  CAMPAIGN_SLUG: "led-display",
+  TARGET_DEFAULT: 956000,
+  MILESTONE_PERCENT: 35,
+  PAYBILL: "856121",
+  ACCOUNT_REF: "Panel-26",
+  PORTION_COUNT: 8,
+  PORTION_AMOUNT: 119500,
+  SCREEN_AMOUNT: 478000,
+
+  // Departmental mobilisation targets (sum = 956,000). Edit here if the church changes them.
+  DEPARTMENT_TARGETS: { MEN: 400000, WOMEN: 250000, CHILDREN: 50000, YOUTH: 256000 },
+
+  MAX_ACTIVE_ADMINS: 5, // includes the primary admin
+  INVITE_EXPIRY_HOURS: 72,
+  MAX_FAILED_LOGINS: 5,
+  LOCK_MINUTES: 15,
+  OTP_EXPIRY_MINUTES: 10,
+  MAX_OTP_ATTEMPTS: 5,
+  JWT_EXPIRES: "8h",
+}

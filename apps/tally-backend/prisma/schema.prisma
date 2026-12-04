@@ -1,0 +1,333 @@
+// Crater LED Display Mission - TALLY schema (Postgres schema "tally", tables prefixed tally_)
+// Isolated from welfare: own client output, own env vars, own migrations folder.
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("TALLY_DATABASE_URL")
+  directUrl = env("TALLY_DIRECT_URL")
+}
+
+enum TallyAdminRole {
+  PRIMARY
+  FINANCE
+}
+
+enum TallyDepartment {
+  MEN
+  WOMEN
+  CHILDREN
+  YOUTH
+  UNALLOCATED
+}
+
+enum TallyCategory {
+  GENERAL
+  ADOPT_SECTION
+  ADOPT_SCREEN
+  FIFTY_PERSON_CHALLENGE
+  HUNDRED_PERSON_CHALLENGE
+  INDIVIDUAL_GROUP
+  PLEDGE_PAYMENT
+}
+
+enum TallyContributionStatus {
+  VERIFIED
+  VOIDED
+}
+
+enum TallyContributionSource {
+  MANUAL
+  IMPORT
+}
+
+enum TallyPledgeStatus {
+  OPEN
+  PARTIAL
+  FULFILLED
+  CANCELLED
+}
+
+enum TallyImportBatchStatus {
+  STAGED
+  COMMITTED
+  DISCARDED
+}
+
+enum TallyImportRowStatus {
+  NEW
+  DUPLICATE
+  IGNORED
+  INVALID
+}
+
+enum TallyRequestStatus {
+  PENDING
+  MATCHED
+  REJECTED
+}
+
+enum TallyInquiryStatus {
+  NEW
+  READ
+  RESOLVED
+}
+
+model TallyAdmin {
+  id                  String         @id @default(uuid())
+  fullName            String
+  email               String         @unique
+  phone               String
+  password            String
+  role                TallyAdminRole @default(FINANCE)
+  isPrimary           Boolean        @default(false)
+  isActive            Boolean        @default(true)
+  mustChangePassword  Boolean        @default(true)
+  tokenVersion        Int            @default(0)
+  failedLoginAttempts Int            @default(0)
+  lockedUntil         DateTime?
+  otpCode             String?
+  otpExpiry           DateTime?
+  otpAttempts         Int            @default(0)
+  inviteTokenHash     String?
+  inviteExpiry        DateTime?
+  deactivatedAt       DateTime?
+  createdByAdminId    String?
+  createdByAdmin      TallyAdmin?    @relation("TallyAdminCreator", fields: [createdByAdminId], references: [id])
+  createdAdmins       TallyAdmin[]   @relation("TallyAdminCreator")
+
+  contributionsRecorded TallyContribution[] @relation("TallyRecordedBy")
+  contributionsVoided   TallyContribution[] @relation("TallyVoidedBy")
+  pledges               TallyPledge[]
+  importBatches         TallyImportBatch[]
+  auditLogs             TallyAuditLog[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("tally_admins")
+}
+
+model TallyCampaign {
+  id                String   @id @default(uuid())
+  slug              String   @unique @default("led-display")
+  name              String   @default("Crater LED Display Mission")
+  targetAmount      Decimal  @default(956000) @db.Decimal(12, 2)
+  milestonePercent  Int      @default(35)
+  milestoneDeadline DateTime?
+  paybill           String   @default("856121")
+  accountReference  String   @default("Panel-26")
+  isActive          Boolean  @default(true)
+
+  contributions TallyContribution[]
+  units         TallySponsorshipUnit[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("tally_campaigns")
+}
+
+// The ONLY table that adds money to the tally. Everything else is a tag or link.
+model TallyContribution {
+  id              String                  @id @default(uuid())
+  campaignId      String
+  campaign        TallyCampaign           @relation(fields: [campaignId], references: [id])
+  transactionCode String                  @unique
+  amount          Decimal                 @db.Decimal(12, 2)
+  transactionDate DateTime
+  recordedAt      DateTime                @default(now())
+  category        TallyCategory           @default(GENERAL)
+  department      TallyDepartment         @default(UNALLOCATED)
+  contributorName String?
+  contributorPhone String?
+  isAnonymous     Boolean                 @default(false)
+  notes           String?
+  status          TallyContributionStatus @default(VERIFIED)
+  source          TallyContributionSource @default(MANUAL)
+  voidReason      String?
+  voidedAt        DateTime?
+  voidedById      String?
+  voidedBy        TallyAdmin?             @relation("TallyVoidedBy", fields: [voidedById], references: [id])
+  recordedById    String
+  recordedBy      TallyAdmin              @relation("TallyRecordedBy", fields: [recordedById], references: [id])
+  importBatchId   String?
+  importBatch     TallyImportBatch?       @relation(fields: [importBatchId], references: [id])
+  pledgeId        String?
+  pledge          TallyPledge?            @relation(fields: [pledgeId], references: [id])
+
+  allocations TallySponsorshipAllocation[]
+
+  @@index([transactionDate])
+  @@index([status, department])
+  @@index([pledgeId])
+  @@map("tally_contributions")
+}
+
+// 8 portions of KSh 119,500. Screen 1 = portions 1-4, Screen 2 = portions 5-8.
+model TallySponsorshipUnit {
+  id           String        @id @default(uuid())
+  campaignId   String
+  campaign     TallyCampaign @relation(fields: [campaignId], references: [id])
+  number       Int           @unique
+  screen       Int
+  label        String
+  targetAmount Decimal       @default(119500) @db.Decimal(12, 2)
+  sponsorName  String?
+  isAnonymous  Boolean       @default(false)
+
+  allocations TallySponsorshipAllocation[]
+
+  @@map("tally_sponsorship_units")
+}
+
+// Splits part of ONE contribution to a portion. Sum per contribution must be <= its amount (enforced in service).
+model TallySponsorshipAllocation {
+  id             String               @id @default(uuid())
+  contributionId String
+  contribution   TallyContribution    @relation(fields: [contributionId], references: [id], onDelete: Cascade)
+  unitId         String
+  unit           TallySponsorshipUnit @relation(fields: [unitId], references: [id])
+  amount         Decimal              @db.Decimal(12, 2)
+  createdAt      DateTime             @default(now())
+
+  @@unique([contributionId, unitId])
+  @@map("tally_sponsorship_allocations")
+}
+
+model TallyPledge {
+  id          String            @id @default(uuid())
+  pledgerName String
+  phone       String?
+  amount      Decimal           @db.Decimal(12, 2)
+  department  TallyDepartment   @default(UNALLOCATED)
+  dueDate     DateTime?
+  status      TallyPledgeStatus @default(OPEN)
+  notes       String?
+  createdById String
+  createdBy   TallyAdmin        @relation(fields: [createdById], references: [id])
+
+  contributions TallyContribution[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("tally_pledges")
+}
+
+model TallyImportBatch {
+  id           String                 @id @default(uuid())
+  filename     String
+  fileType     String
+  fileHash     String                 @unique
+  status       TallyImportBatchStatus @default(STAGED)
+  totalRows    Int                    @default(0)
+  newRows      Int                    @default(0)
+  duplicateRows Int                   @default(0)
+  ignoredRows  Int                    @default(0)
+  invalidRows  Int                    @default(0)
+  importedById String
+  importedBy   TallyAdmin             @relation(fields: [importedById], references: [id])
+  committedAt  DateTime?
+
+  rows          TallyImportRow[]
+  contributions TallyContribution[]
+
+  createdAt DateTime @default(now())
+
+  @@map("tally_import_batches")
+}
+
+model TallyImportRow {
+  id              String               @id @default(uuid())
+  batchId         String
+  batch           TallyImportBatch     @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  rowNumber       Int
+  transactionCode String?
+  amount          Decimal?             @db.Decimal(12, 2)
+  transactionDate DateTime?
+  reference       String?
+  payerDetails    String?
+  status          TallyImportRowStatus
+  reason          String?
+  contributionId  String?
+
+  @@index([batchId, status])
+  @@map("tally_import_rows")
+}
+
+// Public "submit payment details" form. NEVER counts toward the tally by itself.
+model TallyVerificationRequest {
+  id              String             @id @default(uuid())
+  contributorName String?
+  transactionCode String
+  amount          Decimal            @db.Decimal(12, 2)
+  category        String?
+  contact         String?
+  status          TallyRequestStatus @default(PENDING)
+  matchedContributionId String?
+  reviewedById    String?
+  reviewedAt      DateTime?
+  rejectReason    String?
+  createdAt       DateTime           @default(now())
+
+  @@index([status])
+  @@map("tally_verification_requests")
+}
+
+model TallyUpdate {
+  id          String   @id @default(uuid())
+  weekEnding  DateTime
+  title       String
+  message     String
+  milestone   String?
+  isPublished Boolean  @default(false)
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("tally_updates")
+}
+
+model TallyWeeklyReport {
+  id            String   @id @default(uuid())
+  weekEnding    DateTime @unique
+  snapshot      Json
+  pdfUrl        String?
+  generatedById String?
+  createdAt     DateTime @default(now())
+
+  @@map("tally_weekly_reports")
+}
+
+model TallyInquiry {
+  id        String             @id @default(uuid())
+  fullName  String
+  email     String?
+  phone     String?
+  subject   String
+  message   String
+  status    TallyInquiryStatus @default(NEW)
+  createdAt DateTime           @default(now())
+
+  @@map("tally_inquiries")
+}
+
+model TallyAuditLog {
+  id        String      @id @default(uuid())
+  action    String
+  entity    String
+  entityId  String?
+  details   String?
+  ip        String?
+  userId    String?
+  user      TallyAdmin? @relation(fields: [userId], references: [id])
+  createdAt DateTime    @default(now())
+
+  @@index([createdAt])
+  @@map("tally_audit_logs")
+}

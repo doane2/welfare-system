@@ -27,3 +27,15 @@ Thumbs.db
 .vercel
 .railway
 .env*.local
+
+# Tally / patch-script leftovers
+!.env.example
+*.bak
+*.bak-*
+*.tmp*
+backups/
+welfare_db_backup.sql
+
+project_structure.txt
+*.bak
+*.bak-*
