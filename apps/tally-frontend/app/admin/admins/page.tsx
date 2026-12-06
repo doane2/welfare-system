@@ -64,7 +64,7 @@ export default function AdminsPage() {
 
       <Card>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] text-left text-sm">
+          <table className="tally-rt w-full min-w-[640px] text-left text-sm">
             <thead className="text-xs uppercase tracking-wide text-gray-500">
               <tr><th className="py-2 pr-3">Name</th><th className="pr-3">Contact</th><th className="pr-3">Role</th><th className="pr-3">Status</th><th className="text-right">Actions</th></tr>
             </thead>

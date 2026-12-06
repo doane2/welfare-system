@@ -19,7 +19,7 @@ export default function DepartmentDonut({ shares, total }: { shares: { key: stri
         </ResponsiveContainer>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
           <p className="text-[11px] uppercase tracking-wide text-gray-500">Total</p>
-          <p className="text-lg font-bold text-gray-900">{formatKsh(total)}</p>
+          <p className="text-base font-bold text-gray-900 sm:text-lg">{formatKsh(total)}</p>
         </div>
       </div>
       <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs text-gray-700">

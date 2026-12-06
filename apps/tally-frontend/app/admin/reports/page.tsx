@@ -70,7 +70,7 @@ export default function ReportsPage() {
           </div>
         </div>
         <div className="mt-4">
-          <button className={btnPrimary} disabled={busy || !date} onClick={() => run(date)}>{busy ? 'Working...' : 'Generate report'}</button>
+          <button className={`${btnPrimary} w-full sm:w-auto`} disabled={busy || !date} onClick={() => run(date)}>{busy ? 'Working...' : 'Generate report'}</button>
         </div>
       </Card>
 
@@ -79,7 +79,7 @@ export default function ReportsPage() {
           <p className="text-sm text-gray-500">No reports yet. Generate the first one above.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-sm">
+            <table className="tally-rt w-full min-w-[640px] text-left text-sm">
               <thead>
                 <tr className="border-b border-gray-200 text-xs uppercase tracking-wide text-gray-500">
                   <th className="py-2 pr-3">Week ending</th><th className="py-2 pr-3">Total to date</th><th className="py-2 pr-3">New this week</th>

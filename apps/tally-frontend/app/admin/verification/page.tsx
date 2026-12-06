@@ -151,13 +151,13 @@ export default function VerificationPage() {
               <button className={btnGhost} disabled={bulkBusy} onClick={clearStale} title="Reject old claims that never appeared in the register">Clear stale (7+ days)</button>
             </>
           )}
-          <input className={`${inputCls} ml-auto max-w-xs`} placeholder="Search code, name or contact" value={q} onChange={(e) => { setQ(e.target.value); setPage(1) }} />
+          <input className={`${inputCls} sm:ml-auto sm:max-w-xs`} placeholder="Search code, name or contact" value={q} onChange={(e) => { setQ(e.target.value); setPage(1) }} />
         </div>
 
         {loading ? <p className="text-sm text-gray-500">Loading...</p> : !items.length ? <p className="text-sm text-gray-500">Nothing here.</p> : (
           <ul className="space-y-3">
             {items.map((r) => (
-              <li key={r.id} className="rounded-xl border border-gray-200 bg-white p-4">
+              <li key={r.id} className="break-words rounded-xl border border-gray-200 bg-white p-3 sm:p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <p className="text-lg font-bold text-[#247a58]">{formatKsh(r.amount)} <code className="ml-2 rounded bg-[#f5f6f8] px-2 py-0.5 text-sm font-semibold text-gray-800">{r.transactionCode}</code></p>
@@ -166,7 +166,7 @@ export default function VerificationPage() {
                     </p>
                     {r.status === 'REJECTED' && r.rejectReason && <p className="mt-1 text-xs text-red-700">Rejected: {r.rejectReason}</p>}
                   </div>
-                  <div className="flex flex-col items-end gap-1">{r.status === 'MATCHED' ? <Badge tone="green">Matched</Badge> : registerBadge(r)}</div>
+                  <div className="flex flex-col items-start gap-1 sm:items-end">{r.status === 'MATCHED' ? <Badge tone="green">Matched</Badge> : registerBadge(r)}</div>
                 </div>
 
                 <div className="mt-3 flex flex-wrap gap-2">

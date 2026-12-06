@@ -117,7 +117,7 @@ export default function ContributionForm({ onSaved }: { onSaved: () => void }) {
         <p className="text-xs text-gray-500">The recording date and time are added automatically. Only the M-Pesa date needs entering for older payments.</p>
 
         {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-        <button className={btnPrimary} disabled={!canSubmit}>{busy ? 'Saving...' : 'Record contribution'}</button>
+        <button className={`${btnPrimary} w-full sm:w-auto`} disabled={!canSubmit}>{busy ? 'Saving...' : 'Record contribution'}</button>
       </form>
     </Card>
   )

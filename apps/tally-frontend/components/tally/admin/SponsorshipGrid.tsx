@@ -9,7 +9,7 @@ export default function SponsorshipGrid({ units, onSelect }: { units: any[]; onS
   useEffect(() => { const t = setTimeout(() => setReady(true), 200); return () => clearTimeout(t) }, [])
 
   return (
-    <div className="grid gap-5 lg:grid-cols-2">
+    <div className="grid gap-5 xl:grid-cols-2">
       {[1, 2].map((s) => {
         const items = units.filter((u) => u.screen === s)
         const raised = items.reduce((a, u) => a + u.raised, 0)

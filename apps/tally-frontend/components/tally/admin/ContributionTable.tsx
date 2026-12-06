@@ -45,8 +45,8 @@ export default function ContributionTable({ refreshKey, isPrimary }: { refreshKe
 
   return (
     <Card title="Contribution register">
-      <div className="mb-4 grid gap-3 md:grid-cols-3 lg:grid-cols-6">
-        <input className={`${inputCls} lg:col-span-2`} placeholder="Search code, name or phone" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+        <input className={`${inputCls} col-span-2`} placeholder="Search code, name or phone" value={q} onChange={(e) => setQ(e.target.value)} />
         <select className={inputCls} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }}>
           <option value="">All statuses</option><option value="VERIFIED">Counted</option><option value="VOIDED">Voided</option>
         </select>
@@ -56,7 +56,7 @@ export default function ContributionTable({ refreshKey, isPrimary }: { refreshKe
         <select className={inputCls} value={category} onChange={(e) => { setCategory(e.target.value); setPage(1) }}>
           <option value="">All categories</option>{CATEGORIES.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
         </select>
-        <div className="flex items-center gap-2 md:col-span-3 lg:col-span-2">
+        <div className="col-span-2 flex items-center gap-2 md:col-span-3 lg:col-span-2">
           <input className={inputCls} type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1) }} aria-label="From date" />
           <span className="text-xs text-gray-400">to</span>
           <input className={inputCls} type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(1) }} aria-label="To date" />
@@ -71,7 +71,7 @@ export default function ContributionTable({ refreshKey, isPrimary }: { refreshKe
       {error && <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[860px] text-left text-sm">
+        <table className="tally-rt w-full min-w-[860px] text-left text-sm">
           <thead className="text-xs uppercase tracking-wide text-gray-500">
             <tr><th className="py-2 pr-3">Paid on</th><th className="pr-3">M-Pesa code</th><th className="pr-3">Contributor</th><th className="pr-3">Category</th><th className="pr-3">Department</th><th className="pr-3 text-right">Amount</th><th className="pr-3">Status</th><th className="text-right">Actions</th></tr>
           </thead>

@@ -46,7 +46,7 @@ export default function ImportWizard() {
         <Card title="Recent imports">
           {!batches.length ? <p className="py-4 text-center text-sm text-gray-400">No statements uploaded yet.</p> : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[720px] text-left text-sm">
+              <table className="tally-rt w-full min-w-[720px] text-left text-sm">
                 <thead className="text-xs uppercase tracking-wide text-gray-500">
                   <tr><th className="py-2 pr-3">File</th><th className="pr-3">Uploaded</th><th className="pr-3">Status</th><th className="pr-3">New</th><th className="pr-3">Duplicates</th><th className="pr-3">To review</th><th className="text-right">Actions</th></tr>
                 </thead>
@@ -113,7 +113,7 @@ function UploadCard({ onStaged, onOpen }: { onStaged: (id: string) => void; onOp
           <label className={labelCls}>PDF password {isPdf || needPw ? '(if the PDF is protected)' : '(PDF only)'}</label>
           <input type="password" autoComplete="off" className={`${inputCls} ${needPw ? 'border-amber-500 ring-2 ring-amber-200' : ''}`} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Leave empty if none" />
         </div>
-        <button className={btnPrimary} disabled={!file || busy}>{busy ? 'Reading...' : 'Upload and check'}</button>
+        <button className={`${btnPrimary} w-full md:w-auto`} disabled={!file || busy}>{busy ? 'Reading...' : 'Upload and check'}</button>
       </form>
       {error && (
         <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
@@ -199,7 +199,7 @@ function Review({ id, onClose, onChanged }: { id: string; onClose: () => void; o
         {rc && (
           <Card title="Reconciliation">
             <p className="mb-3 text-xs text-gray-500">Statement period {formatDate(rc.from)} to {formatDate(rc.to)}</p>
-            <div className="grid gap-3 text-sm sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 text-sm lg:grid-cols-4">
               <div><p className="text-xs text-gray-500">Statement Panel-26 credits</p><p className="font-bold">{formatKsh(rc.statementTotal)}</p></div>
               <div><p className="text-xs text-gray-500">Register, same period</p><p className="font-bold">{formatKsh(rc.registerTotal)}</p></div>
               <div><p className="text-xs text-gray-500">{batch.status === 'COMMITTED' ? 'Register total' : 'Register after this import'}</p><p className="font-bold">{formatKsh(rc.expectedAfter)}</p></div>
@@ -229,7 +229,7 @@ function Review({ id, onClose, onChanged }: { id: string; onClose: () => void; o
             ))}
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px] text-left text-sm">
+            <table className="tally-rt w-full min-w-[820px] text-left text-sm">
               <thead className="text-xs uppercase tracking-wide text-gray-500">
                 <tr><th className="py-2 pr-3">#</th><th className="pr-3">Paid on</th><th className="pr-3">M-Pesa code</th><th className="pr-3">Details</th><th className="pr-3 text-right">Amount</th><th className="pr-3">Reference</th><th>Note</th></tr>
               </thead>
@@ -259,7 +259,7 @@ function Review({ id, onClose, onChanged }: { id: string; onClose: () => void; o
         {staged && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#d9a441] bg-white p-4 shadow-sm">
             <p className="text-sm text-gray-700">3. When the figures match your statement, approve the import.</p>
-            <button className={btnPrimary} disabled={!counts.NEW} onClick={() => setConfirm(true)}>Import {counts.NEW} payment(s) - {formatKsh(sums.NEW)}</button>
+            <button className={`${btnPrimary} w-full sm:w-auto`} disabled={!counts.NEW} onClick={() => setConfirm(true)}>Import {counts.NEW} payment(s) - {formatKsh(sums.NEW)}</button>
           </div>
         )}
       </div>

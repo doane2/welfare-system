@@ -50,13 +50,13 @@ export default function InquiriesPage() {
             <button key={t.v} onClick={() => { setTab(t.v); setPage(1) }}
               className={`rounded-full px-3 py-1.5 text-xs font-semibold ${tab === t.v ? 'bg-[#247a58] text-white' : 'bg-[#f5f6f8] text-gray-600 hover:bg-gray-200'}`}>{t.label}</button>
           ))}
-          <input className={`${inputCls} ml-auto max-w-xs`} placeholder="Search name, subject, message" value={q} onChange={(e) => { setQ(e.target.value); setPage(1) }} />
+          <input className={`${inputCls} sm:ml-auto sm:max-w-xs`} placeholder="Search name, subject, message" value={q} onChange={(e) => { setQ(e.target.value); setPage(1) }} />
         </div>
 
         {loading ? <p className="text-sm text-gray-500">Loading...</p> : !items.length ? <p className="text-sm text-gray-500">Nothing here.</p> : (
           <ul className="space-y-3">
             {items.map((i) => (
-              <li key={i.id} className={`rounded-xl border p-4 ${i.status === 'NEW' ? 'border-[#d9a441] bg-amber-50/40' : 'border-gray-200 bg-white'}`}>
+              <li key={i.id} className={`break-words rounded-xl border p-3 sm:p-4 ${i.status === 'NEW' ? 'border-[#d9a441] bg-amber-50/40' : 'border-gray-200 bg-white'}`}>
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <p className="font-semibold text-gray-900">{i.subject}</p>

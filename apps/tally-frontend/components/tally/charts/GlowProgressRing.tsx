@@ -18,8 +18,8 @@ export default function GlowProgressRing({ percent, milestonePercent, size = 230
   const m = milestonePercent ? tick(milestonePercent, stroke / 2 + 4) : null
 
   return (
-    <div className="relative mx-auto" style={{ width: size, height: size }}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${percent}% of target achieved`}>
+    <div className="relative mx-auto" style={{ width: size, maxWidth: '100%', aspectRatio: '1 / 1' }}>
+      <svg className="block h-full w-full" viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${percent}% of target achieved`}>
         <defs>
           <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stopColor="#f0d08a" /><stop offset="55%" stopColor="#d9a441" /><stop offset="100%" stopColor="#247a58" />
@@ -37,7 +37,7 @@ export default function GlowProgressRing({ percent, milestonePercent, size = 230
         {m && <line {...m} stroke="#374151" strokeWidth={3} strokeLinecap="round" />}
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <p className="text-4xl font-extrabold text-[#247a58]"><CountUp value={percent} format={(n) => `${Math.round(n * 10) / 10}%`} /></p>
+        <p className="text-3xl font-extrabold text-[#247a58] sm:text-4xl"><CountUp value={percent} format={(n) => `${Math.round(n * 10) / 10}%`} /></p>
         <p className="text-xs uppercase tracking-wide text-gray-500">of target</p>
         {milestonePercent ? <p className="mt-1 text-[11px] font-semibold text-gray-500">| {milestonePercent}% milestone</p> : null}
       </div>

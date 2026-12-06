@@ -21,7 +21,7 @@ export default function AuditLogsPage() {
       {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
       <Card>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] text-left text-sm">
+          <table className="tally-rt w-full min-w-[640px] text-left text-sm">
             <thead className="text-xs uppercase tracking-wide text-gray-500">
               <tr><th className="py-2 pr-3">When</th><th className="pr-3">Who</th><th className="pr-3">Action</th><th className="pr-3">IP</th><th>Details</th></tr>
             </thead>

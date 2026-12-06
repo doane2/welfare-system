@@ -63,7 +63,7 @@ export default function PledgeTable({ refreshKey }: { refreshKey: number }) {
         {error && <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[820px] text-left text-sm">
+          <table className="tally-rt w-full min-w-[820px] text-left text-sm">
             <thead className="text-xs uppercase tracking-wide text-gray-500">
               <tr><th className="py-2 pr-3">Pledger</th><th className="pr-3">Department</th><th className="pr-3 text-right">Pledged</th><th className="pr-3">Paid</th><th className="pr-3">Due</th><th className="pr-3">Status</th><th className="text-right">Actions</th></tr>
             </thead>

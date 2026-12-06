@@ -6,7 +6,7 @@ import { formatKsh } from '../../../lib/format'
 export default function CumulativeAreaChart({ data, target, milestoneAmount }: { data: any[]; target: number; milestoneAmount?: number }) {
   if (!data.length) return <p className="py-16 text-center text-sm text-gray-400">No contributions yet. The curve appears with the first payment.</p>
   return (
-    <div className="tally-chart-glow h-72 w-full">
+    <div className="tally-chart-glow h-60 w-full sm:h-72">
       <ResponsiveContainer>
         <AreaChart data={data} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
           <defs>

@@ -90,14 +90,14 @@ export default function DepartmentsPage() {
             <>
               <div className="mb-3 flex flex-wrap items-center gap-2">
                 <span className="text-sm text-gray-600">{sel.length} selected</span>
-                <select className={`${inputCls} max-w-[180px]`} value={target} onChange={(e) => setTarget(e.target.value)}>
+                <select className={`${inputCls} sm:max-w-[180px]`} value={target} onChange={(e) => setTarget(e.target.value)}>
                   <option value="">Assign to...</option>
                   {ASSIGNABLE.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
                 </select>
-                <button className={btnPrimary} disabled={busy || !sel.length || !target} onClick={() => assign(sel, target)}>{busy ? 'Saving...' : 'Assign selected'}</button>
+                <button className={`${btnPrimary} w-full sm:w-auto`} disabled={busy || !sel.length || !target} onClick={() => assign(sel, target)}>{busy ? 'Saving...' : 'Assign selected'}</button>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[720px] text-left text-sm">
+                <table className="tally-rt w-full min-w-[720px] text-left text-sm">
                   <thead className="text-xs uppercase tracking-wide text-gray-500">
                     <tr>
                       <th className="w-8 py-2"><input type="checkbox" checked={allOn} onChange={() => setSel(allOn ? [] : items.map((i) => i.id))} aria-label="Select all" /></th>
@@ -114,7 +114,7 @@ export default function DepartmentsPage() {
                         <td className="pr-3"><Badge tone="gray">{labelOf(CATEGORIES, r.category)}</Badge></td>
                         <td className="pr-3 text-right font-semibold">{formatKsh(r.amount)}</td>
                         <td className="text-right">
-                          <select className="rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs" value="" disabled={busy} onChange={(e) => assign([r.id], e.target.value)} aria-label={`Assign ${r.transactionCode}`}>
+                          <select className="w-full rounded-lg border border-gray-300 bg-white px-2 py-2 text-base sm:w-auto sm:py-1 sm:text-xs" value="" disabled={busy} onChange={(e) => assign([r.id], e.target.value)} aria-label={`Assign ${r.transactionCode}`}>
                             <option value="">Choose...</option>
                             {ASSIGNABLE.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
                           </select>

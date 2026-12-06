@@ -43,9 +43,9 @@ export default function AdminDashboard() {
             <h1 className="text-2xl font-bold text-gray-900">Welcome, {user?.fullName?.split(' ')[0]}</h1>
             <p className="text-sm text-gray-500">Crater LED Display Mission{t ? ` - target ${formatKsh(t.target)}` : ''}</p>
           </div>
-          <div className="flex gap-2">
-            <button className={btnGhost} onClick={load}>Refresh</button>
-            <Link href="/admin/contributions" className={btnPrimary}>Record contribution</Link>
+          <div className="flex w-full gap-2 sm:w-auto">
+            <button className={`${btnGhost} flex-1 sm:flex-none`} onClick={load}>Refresh</button>
+            <Link href="/admin/contributions" className={`${btnPrimary} flex-1 text-center sm:flex-none`}>Record contribution</Link>
           </div>
         </div>
       </Reveal>
@@ -55,7 +55,7 @@ export default function AdminDashboard() {
 
       {t && (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             <Reveal variant="pop"><KpiCard label="Total collected" value={formatKsh(t.collected)} sub={`${t.contributionCount} verified payment(s)`} /></Reveal>
             <Reveal variant="pop" delay={80}><KpiCard label="Remaining" value={formatKsh(t.remaining)} sub={t.overTarget ? 'Target exceeded' : `of ${formatKsh(t.target)}`} tone="gold" /></Reveal>
             <Reveal variant="pop" delay={160}><KpiCard label="Target achieved" value={`${t.percent}%`} sub={t.milestone.reached ? `${t.milestone.percent}% milestone reached` : `${formatKsh(t.milestone.remaining)} to the ${t.milestone.percent}% milestone`} /></Reveal>
@@ -143,7 +143,7 @@ export default function AdminDashboard() {
               {!ov.recent.length ? <p className="py-4 text-center text-sm text-gray-400">Nothing recorded yet.</p> : (
                 <ul className="divide-y divide-gray-100">
                   {ov.recent.map((r: any, i: number) => (
-                    <li key={r.id} className="tally-fade-zoom flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm" style={{ animationDelay: `${i * 60}ms` }}>
+                    <li key={r.id} className="tally-fade-zoom flex flex-col items-start gap-1 break-words py-2.5 text-sm sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2" style={{ animationDelay: `${i * 60}ms` }}>
                       <div>
                         <span className="font-semibold text-gray-900">{formatKsh(r.amount)}</span>{' '}
                         <span className="text-gray-500">- {r.contributorName || 'Not given'}{r.isAnonymous ? ' (anonymous)' : ''} - <code className="text-xs">{r.transactionCode}</code></span>
