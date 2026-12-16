@@ -44,3 +44,8 @@ authRoutes.post('/change-password', authenticate, async (req, res) => {
   await audit(user.id, 'PASSWORD_CHANGE', 'User', user.id);
   res.json({ token: sign(updated.id, updated.tokenVersion) });
 });
+
+authRoutes.get('/me', authenticate, (_req, res) => {
+  const u = res.locals.user;
+  res.json({ fullName: u.fullName, mustChangePassword: u.mustChangePassword, roles: u.roles.map((r: { role: string }) => r.role) });
+});

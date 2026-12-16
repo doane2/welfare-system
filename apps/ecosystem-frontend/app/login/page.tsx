@@ -18,8 +18,8 @@ export default function Login() {
         : await call('/auth/login', f);
       sessionStorage.setItem('token', data.token);
       if (data.mustChangePassword) return setMustChange(true);
-      const mine = await call('/my-cells').catch(() => []);
-      router.push(mine.length ? '/leader' : await call('/prayer-cells').then(() => '/clerk/prayer-cells', () => '/reports'));
+      const { roles } = await call('/auth/me');
+      router.push(roles.includes('SYSTEM_ADMIN') ? '/admin' : roles.includes('CHURCH_CLERK') ? '/clerk/prayer-cells' : roles.some((r: string) => r.startsWith('CELL_')) ? '/leader' : '/reports');
     } catch (err) { setError((err as Error).message); }
   }
 

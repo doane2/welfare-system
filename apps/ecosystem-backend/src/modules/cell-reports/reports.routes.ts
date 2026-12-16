@@ -30,7 +30,7 @@ async function snapshot(cellId: string, from: string, to: string) {
   return {
     cell: cell.name, from, to,
     total: rows.reduce((t, r) => t + Math.round(Number(r.amount) * 100), 0) / 100,
-    entries: rows.map((r) => ({ receipt: r.receiptNo, amount: Number(r.amount), purpose: r.harambee?.title ?? 'General' })),
+    entries: rows.map((r) => ({ date: r.paidAt.toLocaleDateString('en-CA', { timeZone: 'Africa/Nairobi' }), receipt: r.receiptNo, amount: Number(r.amount), purpose: r.harambee?.title ?? 'General' })),
   };
 }
 

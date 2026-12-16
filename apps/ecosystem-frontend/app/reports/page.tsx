@@ -45,6 +45,17 @@ export default function Reports() {
           <button onClick={() => run(async () => setPreview(await call(`/reports/${form.cellId}/preview`, form)))}>Preview</button>
           {preview && (
             <>
+              <h3>Draft: {preview.cell}, {preview.from} to {preview.to}</h3>
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', textAlign: 'left' }}>
+                  <thead><tr><th>Date</th><th>Receipt</th><th>Purpose</th><th>KES</th></tr></thead>
+                  <tbody>
+                    {preview.entries.map((x: any) => (
+                      <tr key={x.receipt}><td>{x.date}</td><td>{x.receipt}</td><td>{x.purpose}</td><td>{x.amount.toLocaleString()}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
               <p>{preview.entries.length} entries, total KES {preview.total.toLocaleString()}</p>
               <button onClick={() => run(async () => {
                 const made = await call(`/reports/${form.cellId}/publish`, form);
