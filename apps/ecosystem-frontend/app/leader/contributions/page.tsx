@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { call } from '../../../lib/api';
+import { call, download } from '../../../lib/api';
 
 export default function Contributions() {
   const [cells, setCells] = useState<any[]>([]);
@@ -76,8 +76,23 @@ export default function Contributions() {
         {data.contributions.map((c: any) => (
           <p key={c.id}>
             {c.receiptNo} · {c.contributorName} · KES {Number(c.amount).toLocaleString()} · {c.status.replace('_', ' ')}{' '}
+            {c.status !== 'VOIDED' && !c.memberId && (
+              <select aria-label="Member" value=""
+                onChange={(e) => e.target.value && run(() => call(`/finance/${cellId}/contributions/${c.id}/member`, { memberId: e.target.value }))}>
+                <option value="">Link to member</option>{memberOptions}
+              </select>
+            )}
             {c.status === 'PENDING_CONFIRMATION' && (
               <button onClick={() => run(() => call(`/finance/${cellId}/contributions/${c.id}/confirm`, {}))}>Confirm</button>
+            )}
+            {c.status === 'POSTED' && <button onClick={() => run(() => download(`/receipts/${c.id}`, `${c.receiptNo}.pdf`))}>Receipt</button>}
+            {c.status !== 'VOIDED' && (
+              <select aria-label="Harambee" value={c.harambeeId ?? ''}
+                onChange={(e) => run(() => call(`/finance/${cellId}/contributions/${c.id}/assign`, { harambeeId: e.target.value }))}>
+                <option value="">General</option>
+                {data.harambees.filter((h: any) => h.status === 'OPEN' || h.id === c.harambeeId)
+                  .map((h: any) => <option key={h.id} value={h.id}>{h.title}</option>)}
+              </select>
             )}
             {c.status !== 'VOIDED' && (
               <button onClick={() => {

@@ -11,3 +11,12 @@ export async function call(path: string, body?: unknown, method = body ? 'POST' 
   if (!res.ok) throw new Error(data.error ?? 'Request failed');
   return data;
 }
+
+export async function download(path: string, name: string) {
+  const res = await fetch(base + path, { headers: { Authorization: `Bearer ${sessionStorage.getItem('token')}` } });
+  if (!res.ok) throw new Error('Download failed');
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(await res.blob());
+  link.download = name;
+  link.click();
+}

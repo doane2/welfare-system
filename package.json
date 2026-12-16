@@ -7,7 +7,9 @@
     "apps/frontend",
     "apps/backend",
     "apps/tally-backend",
-    "apps/tally-frontend"
+    "apps/tally-frontend",
+    "apps/ecosystem-backend",
+    "apps/ecosystem-frontend"
   ],
   "scripts": {
     "dev:tally": "concurrently \"npm run dev:tally-frontend\" \"npm run dev:tally-backend\"",

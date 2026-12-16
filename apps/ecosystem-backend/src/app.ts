@@ -1,7 +1,11 @@
+import { activityRoutes } from './modules/prayer-cells/activity.routes';
 import { memberRoutes } from './modules/membership/membership.routes';
 import { myCellRoutes } from './modules/prayer-cells/my-cells.routes';
 import { leaderRoutes } from './modules/prayer-cells/leaders.routes';
 import express from 'express';
+import { dashboardRoutes } from './modules/dashboard/dashboard.routes';
+import { importRoutes } from './modules/statement-import/imports.routes';
+import { receiptRoutes } from './services/receipt';
 import { reportRoutes, accountRoutes, verifyRoutes } from './modules/cell-reports/reports.routes';
 import { financeRoutes } from './modules/contributions/finance.routes';
 import { welfareRoutes } from './modules/integrations/welfare.routes';
@@ -14,7 +18,14 @@ import { userRoutes } from './modules/users/users.routes';
 import { cellRoutes } from './modules/prayer-cells/prayer-cells.routes';
 
 export const app = express();
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
+app.use((_req, res, next) => {
+  res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' });
+  next();
+});
 app.use(cors({ origin: env.origin }));
+app.use('/api/imports', express.json({ limit: '8mb' }));
 app.use(express.json({ limit: '100kb' }));
 app.get('/health', async (_req, res) => {
   await prisma.$queryRaw`SELECT 1`;
@@ -31,4 +42,8 @@ app.use('/api/finance', financeRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/member-accounts', accountRoutes);
 app.use('/verify', verifyRoutes);
+app.use('/api/cell-activity', activityRoutes);
+app.use('/api/imports', importRoutes);
+app.use('/api/receipts', receiptRoutes);
+app.use('/api/dashboard', dashboardRoutes);
 app.use(errorHandler);

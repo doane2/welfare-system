@@ -1,4 +1,5 @@
 import { env } from './config/env';
 import { app } from './app';
 
-app.listen(env.port, () => console.log(`Ecosystem API on http://localhost:${env.port}`));
+const port = Number(process.env.PORT ?? env.port);
+app.listen(port, () => console.log(`Ecosystem API on port ${port}`));

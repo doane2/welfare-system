@@ -3,6 +3,7 @@ import { prisma } from '../../lib/prisma';
 import { audit } from '../../lib/audit';
 import { authenticate, requireRole } from '../../middleware/auth';
 import { HttpError } from '../../middleware/errorHandler';
+import { sendReceipt } from '../../services/receiptNotice';
 
 export const financeRoutes = Router();
 financeRoutes.use(authenticate, requireRole('CELL_LEADER', 'CELL_SECRETARY'));
@@ -109,6 +110,15 @@ financeRoutes.post('/:cellId/contributions/:id/:action', async (req, res) => {
     if (row.status !== 'PENDING_CONFIRMATION') throw new HttpError(409, 'Nothing to confirm');
     if (row.recordedById === by) throw new HttpError(403, 'A second officer must confirm this');
     await prisma.cellContribution.update({ where: { id }, data: { status: 'POSTED', confirmedById: by } });
+  } else if (action === 'assign') {
+    const harambeeId = String(req.body?.harambeeId ?? '') || null;
+    if (row.status === 'VOIDED') throw new HttpError(409, 'That entry is void');
+    if (harambeeId) await openHarambee(harambeeId, cellId);
+    await prisma.cellContribution.update({ where: { id }, data: { harambeeId, pledgeId: null } });
+  } else if (action === 'member') {
+    if (row.status === 'VOIDED') throw new HttpError(409, 'That entry is void');
+    const member = await cellMember(String(req.body?.memberId), cellId);
+    await prisma.cellContribution.update({ where: { id }, data: { memberId: member.id, contributorName: member.fullName } });
   } else if (action === 'void') {
     const reason = String(req.body?.reason ?? '').trim();
     if (!reason || row.status === 'VOIDED') throw new HttpError(400, 'A reason is required, and it must not already be void');
@@ -116,6 +126,7 @@ financeRoutes.post('/:cellId/contributions/:id/:action', async (req, res) => {
       where: { id }, data: { status: 'VOIDED', voidReason: reason, voidedById: by, voidedAt: new Date() },
     });
   } else throw new HttpError(404, 'Unknown action');
-  await audit(by, `CONTRIBUTION_${action.toUpperCase()}`, 'CellContribution', id);
+  await audit(by, `CONTRIBUTION_${action.toUpperCase()}`, 'CellContribution', id, { from: row.harambeeId, to: req.body?.harambeeId || null });
+  if (action === 'confirm' || action === 'member') sendReceipt(id).catch((e) => console.error(e.message));
   res.json({ ok: true });
 });

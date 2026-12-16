@@ -41,3 +41,5 @@ project_structure.txt
 *.bak-*
 
 *backup*.sql
+
+.env.staging

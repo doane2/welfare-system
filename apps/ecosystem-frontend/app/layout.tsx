@@ -9,7 +9,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <header>Crater SDA Church Portal</header>
         <main><Nav />{children}</main>
-        <footer>Powered and Maintained by Doane BrightPath Digital</footer>
+        <footer><a href="/privacy">Privacy</a><br />Powered and Maintained by Doane BrightPath Digital</footer>
       </body>
     </html>
   );
