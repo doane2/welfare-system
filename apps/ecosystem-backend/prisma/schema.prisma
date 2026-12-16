@@ -1,0 +1,772 @@
+// Crater SDA Integrated Digital Ecosystem. Postgres schema "ecosystem" only.
+// Isolated from welfare (public) and tally: own client output, env vars and migrations.
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("ECO_DATABASE_URL")
+  directUrl = env("ECO_DIRECT_URL")
+}
+
+enum RoleName {
+  SYSTEM_ADMIN
+  CHURCH_ADMIN
+  CHURCH_CLERK
+  TREASURER
+  CELL_LEADER
+  CELL_SECRETARY
+  DEPARTMENT_LEADER
+  COMMITTEE_MEMBER
+  BOARD_MEMBER
+  MEMBER
+}
+
+enum UserStatus {
+  INVITED
+  ACTIVE
+  SUSPENDED
+  DEACTIVATED
+}
+
+enum MemberStatus {
+  PENDING
+  ACTIVE
+  INACTIVE
+  TRANSFERRED
+  DECEASED
+}
+
+enum CellStatus {
+  ACTIVE
+  INACTIVE
+  REVOKED
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  APOLOGY
+}
+
+enum CampaignStatus {
+  DRAFT
+  OPEN
+  CLOSED
+  CANCELLED
+}
+
+enum PaymentSource {
+  C2B
+  STK
+  STATEMENT
+}
+
+enum PaymentRoute {
+  CELL
+  UNMATCHED
+  WELFARE
+  TALLY
+  IGNORED
+}
+
+enum PaymentMethod {
+  MPESA
+  CASH
+  BANK
+}
+
+enum ContributionStatus {
+  PENDING_CONFIRMATION
+  POSTED
+  VOIDED
+}
+
+enum StkStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+enum ReportType {
+  WEEKLY
+  MONTHLY
+  HARAMBEE
+  CUSTOM
+}
+
+enum ReportStatus {
+  DRAFT
+  PUBLISHED
+  WITHDRAWN
+}
+
+enum CommitteeType {
+  CHURCH_BOARD
+  EXECUTIVE
+  DEPARTMENTAL
+  OTHER
+}
+
+enum MeetingStatus {
+  SCHEDULED
+  IN_PROGRESS
+  CLOSED
+  CANCELLED
+}
+
+enum AgendaStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  AMENDMENT_REQUESTED
+  SCHEDULED
+  DECIDED
+  REJECTED
+  WITHDRAWN
+}
+
+enum ResolutionStatus {
+  OPEN
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum ApprovalStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  AMENDMENT_REQUESTED
+  APPROVED
+  REJECTED
+  DISBURSED
+  CANCELLED
+}
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+  SMS
+}
+
+enum DeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+model User {
+  id String @id @default(uuid())
+  fullName String
+  email String? @unique
+  phone String @unique
+  passwordHash String?
+  status UserStatus @default(INVITED)
+  isPrimary Boolean @default(false)
+  mustChangePassword Boolean @default(true)
+  tokenVersion Int @default(0)
+  failedLoginAttempts Int @default(0)
+  lockedUntil DateTime?
+  otpHash String?
+  otpExpiry DateTime?
+  otpAttempts Int @default(0)
+  inviteTokenHash String? @unique
+  inviteExpiry DateTime?
+  lastLoginAt DateTime?
+  memberId String? @unique
+  member Member? @relation(fields: [memberId], references: [id])
+  roles RoleAssignment[]
+  notifications Notification[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model RoleAssignment {
+  id String @id @default(uuid())
+  userId String
+  user User @relation(fields: [userId], references: [id])
+  role RoleName
+  cellId String?
+  cell PrayerCell? @relation(fields: [cellId], references: [id])
+  departmentId String?
+  department Department? @relation(fields: [departmentId], references: [id])
+  committeeId String?
+  committee Committee? @relation(fields: [committeeId], references: [id])
+  startsAt DateTime @default(now())
+  endsAt DateTime?
+  revokedAt DateTime?
+  revokeReason String?
+  assignedById String?
+  createdAt DateTime @default(now())
+  @@index([userId])
+  @@index([role, revokedAt])
+  @@index([cellId])
+}
+
+model Household {
+  id String @id @default(uuid())
+  name String
+  members Member[]
+  createdAt DateTime @default(now())
+}
+
+model Member {
+  id String @id @default(uuid())
+  membershipNo String @unique
+  fullName String
+  phone String?
+  email String?
+  gender String?
+  dateOfBirth DateTime? @db.Date
+  joinedOn DateTime? @db.Date
+  baptismDate DateTime? @db.Date
+  status MemberStatus @default(PENDING)
+  nextOfKinName String?
+  nextOfKinPhone String?
+  welfareUserId String? @unique
+  welfareLinkedAt DateTime?
+  consentAt DateTime?
+  verifiedById String?
+  verifiedAt DateTime?
+  householdId String?
+  household Household? @relation(fields: [householdId], references: [id])
+  user User?
+  history MemberHistory[]
+  cells CellMembership[]
+  attendance CellAttendance[]
+  contributions CellContribution[]
+  pledges Pledge[]
+  departments DepartmentMember[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([phone])
+  @@index([status])
+}
+
+model MemberHistory {
+  id String @id @default(uuid())
+  memberId String
+  member Member @relation(fields: [memberId], references: [id])
+  fromStatus MemberStatus?
+  toStatus MemberStatus
+  reason String?
+  changedById String
+  createdAt DateTime @default(now())
+  @@index([memberId])
+}
+
+model PrayerCell {
+  id String @id @default(uuid())
+  name String @unique
+  description String?
+  meetingDay String?
+  venue String?
+  status CellStatus @default(ACTIVE)
+  statusReason String?
+  createdById String?
+  aliases CellAccountAlias[]
+  roles RoleAssignment[]
+  memberships CellMembership[]
+  activities CellActivity[]
+  visitors Visitor[]
+  harambees Harambee[]
+  contributions CellContribution[]
+  reports CellReport[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model CellAccountAlias {
+  id String @id @default(uuid())
+  cellId String
+  cell PrayerCell @relation(fields: [cellId], references: [id])
+  alias String @unique
+  isPrimary Boolean @default(false)
+  createdAt DateTime @default(now())
+}
+
+model CellMembership {
+  id String @id @default(uuid())
+  cellId String
+  cell PrayerCell @relation(fields: [cellId], references: [id])
+  memberId String
+  member Member @relation(fields: [memberId], references: [id])
+  joinedAt DateTime @default(now())
+  leftAt DateTime?
+  transferReason String?
+  @@index([cellId, leftAt])
+  @@index([memberId])
+}
+
+model CellActivity {
+  id String @id @default(uuid())
+  cellId String
+  cell PrayerCell @relation(fields: [cellId], references: [id])
+  title String
+  heldOn DateTime @db.Date
+  notes String?
+  recordedById String
+  attendance CellAttendance[]
+  createdAt DateTime @default(now())
+  @@index([cellId, heldOn])
+}
+
+model CellAttendance {
+  id String @id @default(uuid())
+  activityId String
+  activity CellActivity @relation(fields: [activityId], references: [id])
+  memberId String
+  member Member @relation(fields: [memberId], references: [id])
+  status AttendanceStatus
+  @@unique([activityId, memberId])
+}
+
+model Visitor {
+  id String @id @default(uuid())
+  cellId String
+  cell PrayerCell @relation(fields: [cellId], references: [id])
+  fullName String
+  phone String?
+  visitedOn DateTime @db.Date
+  consentToContact Boolean @default(false)
+  followUpNotes String?
+  followedUpAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([cellId])
+}
+
+model Harambee {
+  id String @id @default(uuid())
+  cellId String
+  cell PrayerCell @relation(fields: [cellId], references: [id])
+  title String
+  purpose String?
+  targetAmount Decimal @db.Decimal(12, 2)
+  startsOn DateTime @db.Date
+  endsOn DateTime? @db.Date
+  status CampaignStatus @default(DRAFT)
+  createdById String
+  pledges Pledge[]
+  contributions CellContribution[]
+  reports CellReport[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([cellId, status])
+}
+
+model Pledge {
+  id String @id @default(uuid())
+  harambeeId String
+  harambee Harambee @relation(fields: [harambeeId], references: [id])
+  memberId String?
+  member Member? @relation(fields: [memberId], references: [id])
+  pledgerName String
+  phone String?
+  amount Decimal @db.Decimal(12, 2)
+  dueOn DateTime? @db.Date
+  cancelledAt DateTime?
+  contributions CellContribution[]
+  createdAt DateTime @default(now())
+  @@index([harambeeId])
+}
+
+model MpesaTransaction {
+  id String @id @default(uuid())
+  transactionCode String @unique
+  shortcode String
+  amount Decimal @db.Decimal(12, 2)
+  paidAt DateTime
+  msisdn String?
+  payerName String?
+  accountRef String?
+  normalizedRef String?
+  source PaymentSource
+  route PaymentRoute @default(UNMATCHED)
+  raw Json
+  forwardedAt DateTime?
+  forwardError String?
+  resolvedById String?
+  resolvedAt DateTime?
+  resolveReason String?
+  contribution CellContribution?
+  createdAt DateTime @default(now())
+  @@index([route, paidAt])
+  @@index([normalizedRef])
+}
+
+model StkRequest {
+  id String @id @default(uuid())
+  checkoutRequestId String @unique
+  merchantRequestId String?
+  phone String
+  amount Decimal @db.Decimal(12, 2)
+  accountRef String
+  cellId String
+  harambeeId String?
+  memberId String?
+  status StkStatus @default(PENDING)
+  resultCode Int?
+  resultDesc String?
+  transactionCode String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([status])
+}
+
+model CellContribution {
+  id String @id @default(uuid())
+  receiptNo String @unique
+  cellId String
+  cell PrayerCell @relation(fields: [cellId], references: [id])
+  harambeeId String?
+  harambee Harambee? @relation(fields: [harambeeId], references: [id])
+  memberId String?
+  member Member? @relation(fields: [memberId], references: [id])
+  pledgeId String?
+  pledge Pledge? @relation(fields: [pledgeId], references: [id])
+  transactionId String? @unique
+  transaction MpesaTransaction? @relation(fields: [transactionId], references: [id])
+  contributorName String?
+  amount Decimal @db.Decimal(12, 2)
+  method PaymentMethod
+  status ContributionStatus @default(POSTED)
+  paidAt DateTime
+  recordedById String?
+  confirmedById String?
+  voidReason String?
+  voidedById String?
+  voidedAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([cellId, paidAt])
+  @@index([harambeeId])
+  @@index([memberId])
+}
+
+model CellReport {
+  id String @id @default(uuid())
+  reportNo String @unique
+  cellId String
+  cell PrayerCell @relation(fields: [cellId], references: [id])
+  harambeeId String?
+  harambee Harambee? @relation(fields: [harambeeId], references: [id])
+  type ReportType
+  periodStart DateTime @db.Date
+  periodEnd DateTime @db.Date
+  version Int @default(1)
+  status ReportStatus @default(DRAFT)
+  snapshot Json
+  fileKey String?
+  fileSha256 String?
+  verifyCode String @unique
+  generatedById String
+  publishedById String?
+  publishedAt DateTime?
+  withdrawnById String?
+  withdrawnAt DateTime?
+  withdrawReason String?
+  createdAt DateTime @default(now())
+  @@index([cellId, status, publishedAt])
+}
+
+model Department {
+  id String @id @default(uuid())
+  name String @unique
+  description String?
+  isActive Boolean @default(true)
+  members DepartmentMember[]
+  roles RoleAssignment[]
+  workPlans WorkPlanItem[]
+  committees Committee[]
+  budgets Budget[]
+  agendaItems AgendaItem[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model DepartmentMember {
+  id String @id @default(uuid())
+  departmentId String
+  department Department @relation(fields: [departmentId], references: [id])
+  memberId String
+  member Member @relation(fields: [memberId], references: [id])
+  joinedAt DateTime @default(now())
+  leftAt DateTime?
+  @@index([departmentId, leftAt])
+}
+
+model WorkPlanItem {
+  id String @id @default(uuid())
+  departmentId String
+  department Department @relation(fields: [departmentId], references: [id])
+  year Int
+  objective String
+  activity String?
+  dueOn DateTime? @db.Date
+  progress Int @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([departmentId, year])
+}
+
+model Committee {
+  id String @id @default(uuid())
+  name String @unique
+  type CommitteeType
+  quorum Int?
+  isActive Boolean @default(true)
+  departmentId String?
+  department Department? @relation(fields: [departmentId], references: [id])
+  roles RoleAssignment[]
+  meetings Meeting[]
+  agendaItems AgendaItem[]
+  createdAt DateTime @default(now())
+}
+
+model Meeting {
+  id String @id @default(uuid())
+  committeeId String
+  committee Committee @relation(fields: [committeeId], references: [id])
+  title String
+  startsAt DateTime
+  venue String?
+  status MeetingStatus @default(SCHEDULED)
+  minutesText String?
+  minutesFileKey String?
+  closedAt DateTime?
+  createdById String
+  attendance MeetingAttendance[]
+  agendaItems AgendaItem[]
+  resolutions Resolution[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([committeeId, startsAt])
+}
+
+model MeetingAttendance {
+  id String @id @default(uuid())
+  meetingId String
+  meeting Meeting @relation(fields: [meetingId], references: [id])
+  userId String
+  status AttendanceStatus
+  @@unique([meetingId, userId])
+}
+
+model AgendaItem {
+  id String @id @default(uuid())
+  committeeId String
+  committee Committee @relation(fields: [committeeId], references: [id])
+  departmentId String?
+  department Department? @relation(fields: [departmentId], references: [id])
+  meetingId String?
+  meeting Meeting? @relation(fields: [meetingId], references: [id])
+  title String
+  background String?
+  departmentDecision String?
+  status AgendaStatus @default(DRAFT)
+  submittedById String
+  boardDecision String?
+  votesFor Int?
+  votesAgainst Int?
+  votesAbstain Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([status])
+}
+
+model Resolution {
+  id String @id @default(uuid())
+  reference String @unique
+  meetingId String
+  meeting Meeting @relation(fields: [meetingId], references: [id])
+  text String
+  assignee String?
+  dueOn DateTime? @db.Date
+  status ResolutionStatus @default(OPEN)
+  completedAt DateTime?
+  updates ResolutionUpdate[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([status, dueOn])
+}
+
+model ResolutionUpdate {
+  id String @id @default(uuid())
+  resolutionId String
+  resolution Resolution @relation(fields: [resolutionId], references: [id])
+  note String
+  byId String
+  createdAt DateTime @default(now())
+}
+
+model FinancialYear {
+  id String @id @default(uuid())
+  year Int @unique
+  startsOn DateTime @db.Date
+  endsOn DateTime @db.Date
+  isClosed Boolean @default(false)
+  budgets Budget[]
+}
+
+model Budget {
+  id String @id @default(uuid())
+  financialYearId String
+  financialYear FinancialYear @relation(fields: [financialYearId], references: [id])
+  departmentId String
+  department Department @relation(fields: [departmentId], references: [id])
+  status ApprovalStatus @default(DRAFT)
+  items BudgetItem[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([financialYearId, departmentId])
+}
+
+model BudgetItem {
+  id String @id @default(uuid())
+  budgetId String
+  budget Budget @relation(fields: [budgetId], references: [id])
+  category String
+  description String
+  requestedAmount Decimal @db.Decimal(12, 2)
+  approvedAmount Decimal? @db.Decimal(12, 2)
+  requests FinancialRequest[]
+}
+
+model FinancialRequest {
+  id String @id @default(uuid())
+  reference String @unique
+  budgetItemId String
+  budgetItem BudgetItem @relation(fields: [budgetItemId], references: [id])
+  purpose String
+  amount Decimal @db.Decimal(12, 2)
+  status ApprovalStatus @default(DRAFT)
+  requestedById String
+  disbursement Disbursement?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([status])
+}
+
+model Disbursement {
+  id String @id @default(uuid())
+  requestId String @unique
+  request FinancialRequest @relation(fields: [requestId], references: [id])
+  amount Decimal @db.Decimal(12, 2)
+  method PaymentMethod
+  paymentRef String?
+  paidAt DateTime
+  recordedById String
+  createdAt DateTime @default(now())
+}
+
+model ApprovalAction {
+  id String @id @default(uuid())
+  entity String
+  entityId String
+  action String
+  fromStatus String?
+  toStatus String
+  comment String?
+  actorId String
+  createdAt DateTime @default(now())
+  @@index([entity, entityId])
+}
+
+model Document {
+  id String @id @default(uuid())
+  title String
+  entity String?
+  entityId String?
+  fileKey String
+  mimeType String
+  sizeBytes Int
+  version Int @default(1)
+  isConfidential Boolean @default(false)
+  uploadedById String
+  createdAt DateTime @default(now())
+  @@index([entity, entityId])
+}
+
+model Event {
+  id String @id @default(uuid())
+  title String
+  description String?
+  startsAt DateTime
+  endsAt DateTime?
+  venue String?
+  cellId String?
+  departmentId String?
+  createdById String
+  createdAt DateTime @default(now())
+  @@index([startsAt])
+}
+
+model Announcement {
+  id String @id @default(uuid())
+  title String
+  body String
+  cellId String?
+  departmentId String?
+  isPublic Boolean @default(false)
+  publishedAt DateTime?
+  expiresAt DateTime?
+  createdById String
+  createdAt DateTime @default(now())
+  @@index([publishedAt])
+}
+
+model Task {
+  id String @id @default(uuid())
+  title String
+  assigneeId String
+  entity String?
+  entityId String?
+  dueAt DateTime?
+  completedAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([assigneeId, completedAt])
+}
+
+model Notification {
+  id String @id @default(uuid())
+  userId String
+  user User @relation(fields: [userId], references: [id])
+  channel NotificationChannel @default(IN_APP)
+  title String
+  body String
+  status DeliveryStatus @default(PENDING)
+  attempts Int @default(0)
+  sentAt DateTime?
+  readAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([userId, readAt])
+  @@index([status])
+}
+
+model Setting {
+  key String @id
+  value String
+  updatedById String?
+  updatedAt DateTime @updatedAt
+}
+
+model Sequence {
+  key String @id
+  value Int @default(0)
+}
+
+model AuditLog {
+  id String @id @default(uuid())
+  userId String?
+  action String
+  entity String
+  entityId String?
+  details Json?
+  ip String?
+  createdAt DateTime @default(now())
+  @@index([entity, entityId])
+  @@index([createdAt])
+}

@@ -1,0 +1,34 @@
+import { memberRoutes } from './modules/membership/membership.routes';
+import { myCellRoutes } from './modules/prayer-cells/my-cells.routes';
+import { leaderRoutes } from './modules/prayer-cells/leaders.routes';
+import express from 'express';
+import { reportRoutes, accountRoutes, verifyRoutes } from './modules/cell-reports/reports.routes';
+import { financeRoutes } from './modules/contributions/finance.routes';
+import { welfareRoutes } from './modules/integrations/welfare.routes';
+import cors from 'cors';
+import { env } from './config/env';
+import { prisma } from './lib/prisma';
+import { errorHandler } from './middleware/errorHandler';
+import { authRoutes } from './modules/auth/auth.routes';
+import { userRoutes } from './modules/users/users.routes';
+import { cellRoutes } from './modules/prayer-cells/prayer-cells.routes';
+
+export const app = express();
+app.use(cors({ origin: env.origin }));
+app.use(express.json({ limit: '100kb' }));
+app.get('/health', async (_req, res) => {
+  await prisma.$queryRaw`SELECT 1`;
+  res.json({ ok: true });
+});
+app.use('/api/auth', authRoutes);
+app.use('/api/users', userRoutes);
+app.use('/api/prayer-cells', cellRoutes);
+app.use('/api/cell-leaders', leaderRoutes);
+app.use('/api/members', memberRoutes);
+app.use('/api/my-cells', myCellRoutes);
+app.use('/api/welfare-links', welfareRoutes);
+app.use('/api/finance', financeRoutes);
+app.use('/api/reports', reportRoutes);
+app.use('/api/member-accounts', accountRoutes);
+app.use('/verify', verifyRoutes);
+app.use(errorHandler);
