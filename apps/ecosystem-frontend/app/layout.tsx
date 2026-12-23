@@ -6,7 +6,7 @@ import Shell from '../components/Shell';
 import Providers from '../components/Providers';
 
 export const metadata = {
-  title: 'Crater SDA Portal',
+  title: 'Crater Connect',
   manifest: '/manifest.webmanifest',
   icons: {
     icon: [
@@ -16,7 +16,7 @@ export const metadata = {
     shortcut: '/favicon.ico',
     apple: '/apple-touch-icon.png',
   },
-  appleWebApp: { capable: true, title: 'Crater SDA', statusBarStyle: 'default' as const },
+  appleWebApp: { capable: true, title: 'Crater Connect', statusBarStyle: 'default' as const },
 };
 export const viewport = { themeColor: '#0b1b2b', width: 'device-width', initialScale: 1 };
 

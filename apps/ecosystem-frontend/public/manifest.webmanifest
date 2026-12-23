@@ -1,7 +1,7 @@
 {
-  "name": "Crater SDA Church Portal",
-  "short_name": "Crater SDA",
-  "description": "Church administration, prayer cells and offline attendance.",
+  "name": "Crater Connect - Crater SDA Church",
+  "short_name": "Crater Connect",
+  "description": "The church portal of Crater SDA Church",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
