@@ -289,6 +289,7 @@ exports.c2bConfirmation = async (req, res) => {
     res.json({ ResultCode: 0, ResultDesc: "Accepted" })
 
   } catch (error) {
+    if (error.code === "P2002") return res.json({ ResultCode: 0, ResultDesc: "Accepted" })
     console.error("❌ c2bConfirmation error:", error.message)
     res.status(500).json({ ResultCode: 1, ResultDesc: "Failed" })
   }

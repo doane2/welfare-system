@@ -248,7 +248,7 @@ model Payment {
   id             String        @id @default(uuid())
   amount         Float
   method         PaymentMethod
-  mpesaRef       String?
+  mpesaRef       String?   @unique
   status         PaymentStatus @default(PENDING)
   rawWebhook     Json?
 
@@ -262,7 +262,6 @@ model Payment {
 
   // ── Original ───────────────────────────────────────────────────────────────
   @@index([userId])
-  @@index([mpesaRef])
 
   // ── NEW ────────────────────────────────────────────────────────────────────
   // Reconciliation: find payments by status + date range
