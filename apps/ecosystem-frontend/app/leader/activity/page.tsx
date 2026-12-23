@@ -1,4 +1,6 @@
 'use client';
+import { Card, Empty } from '../../../components/ui';
+import { AreaChart } from '../../../components/Charts';
 import { useEffect, useState } from 'react';
 import { call } from '../../../lib/api';
 
@@ -29,11 +31,14 @@ export default function Activity() {
 
   return (
     <>
-      <h2>Attendance and visitors</h2>
+      <div className="gx-hero"><h2>Attendance and visitors</h2><p>Record each meeting and follow up those who visit.</p></div>
       <select value={cellId} onChange={(e) => setCellId(e.target.value)}>
         {cells.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
       </select>
       <p className="error">{error}</p>
+      <Card title="Attendance trend">
+        {data.activities.length > 1 ? <AreaChart labels={data.activities.slice(0, 8).reverse().map((a: any) => a.heldOn.slice(5, 10))} series={[{ name: 'present', color: '#0e9aa7', values: data.activities.slice(0, 8).reverse().map((a: any) => a.attendance.filter((x: any) => x.status === 'PRESENT').length) }]} /> : <Empty>Record two meetings to see a trend.</Empty>}
+      </Card>
       <section>
         <h3>Record a meeting</h3>
         <form key={cellId} onSubmit={save('meetings')}>

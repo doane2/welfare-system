@@ -1,5 +1,5 @@
-import { POWERED_BY } from '../lib/brand';
+import PoweredBy from './PoweredBy';
 
 export default function Footer() {
-  return <footer>{POWERED_BY}</footer>;
+  return <footer><PoweredBy /></footer>;
 }

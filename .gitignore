@@ -43,3 +43,8 @@ project_structure.txt
 *backup*.sql
 
 .env.staging
+
+.backups/
+
+*.bak
+*.tsbuildinfo

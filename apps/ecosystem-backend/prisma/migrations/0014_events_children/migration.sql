@@ -1,0 +1,4 @@
+ALTER TABLE "ecosystem"."Event" ADD COLUMN "category" TEXT NOT NULL DEFAULT 'GENERAL', ADD COLUMN "childrenAllowed" BOOLEAN NOT NULL DEFAULT false, ADD COLUMN "capacity" INTEGER, ADD COLUMN "cancelledAt" TIMESTAMP(3);
+ALTER TABLE "ecosystem"."Task" ADD COLUMN "priority" TEXT NOT NULL DEFAULT 'NORMAL';
+CREATE TABLE "ecosystem"."EventChild" ("id" TEXT PRIMARY KEY, "eventId" TEXT NOT NULL, "parentUserId" TEXT NOT NULL, "childName" TEXT NOT NULL, "age" INTEGER, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE UNIQUE INDEX "EventChild_eventId_parentUserId_childName_key" ON "ecosystem"."EventChild"("eventId","parentUserId","childName");

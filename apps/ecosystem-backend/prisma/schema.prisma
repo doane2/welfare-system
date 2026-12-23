@@ -68,6 +68,7 @@ enum PaymentSource {
 enum PaymentRoute {
   CELL
   UNMATCHED
+  CHURCH
   WELFARE
   TALLY
   IGNORED
@@ -200,6 +201,7 @@ model RoleAssignment {
   endsAt DateTime?
   revokedAt DateTime?
   revokeReason String?
+  position String?
   assignedById String?
   createdAt DateTime @default(now())
   @@index([userId])
@@ -208,6 +210,7 @@ model RoleAssignment {
 }
 
 model Household {
+  headId String?
   id String @id @default(uuid())
   name String
   members Member[]
@@ -229,6 +232,8 @@ model Member {
   nextOfKinPhone String?
   welfareUserId String? @unique
   welfareLinkedAt DateTime?
+  language String @default("en")
+  smsOnly Boolean @default(false)
   consentAt DateTime?
   verifiedById String?
   verifiedAt DateTime?
@@ -241,6 +246,7 @@ model Member {
   contributions CellContribution[]
   pledges Pledge[]
   departments DepartmentMember[]
+  deptHistory DepartmentMemberHistory[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([phone])
@@ -308,6 +314,7 @@ model CellActivity {
   cell PrayerCell @relation(fields: [cellId], references: [id])
   title String
   heldOn DateTime @db.Date
+  clientId String? @unique
   notes String?
   recordedById String
   attendance CellAttendance[]
@@ -405,7 +412,8 @@ model StkRequest {
   phone String
   amount Decimal @db.Decimal(12, 2)
   accountRef String
-  cellId String
+  cellId String?
+  fund String?
   harambeeId String?
   memberId String?
   status StkStatus @default(PENDING)
@@ -429,6 +437,9 @@ model CellContribution {
   pledgeId String?
   pledge Pledge? @relation(fields: [pledgeId], references: [id])
   transactionId String? @unique
+  mpesaCode String? @unique
+  payerPhone String?
+  selfRecorded Boolean @default(false)
   transaction MpesaTransaction? @relation(fields: [transactionId], references: [id])
   contributorName String?
   amount Decimal @db.Decimal(12, 2)
@@ -480,6 +491,17 @@ model Department {
   members DepartmentMember[]
   roles RoleAssignment[]
   workPlans WorkPlanItem[]
+  objectives WorkObjective[]
+  activities WorkActivity[]
+  memberHistory DepartmentMemberHistory[]
+  slug String? @unique
+  color String?
+  icon String?
+  mission String?
+  isSeeded Boolean @default(false)
+  sortOrder Int @default(0)
+  archivedAt DateTime?
+  archiveReason String?
   committees Committee[]
   budgets Budget[]
   agendaItems AgendaItem[]
@@ -495,7 +517,11 @@ model DepartmentMember {
   member Member @relation(fields: [memberId], references: [id])
   joinedAt DateTime @default(now())
   leftAt DateTime?
+  role DepartmentRole @default(MEMBER)
+  leftReason String?
+  addedById String?
   @@index([departmentId, leftAt])
+  @@index([departmentId, role])
 }
 
 model WorkPlanItem {
@@ -517,6 +543,12 @@ model Committee {
   name String @unique
   type CommitteeType
   quorum Int?
+  // governance-v2
+  description String?
+  isConfidential Boolean @default(false)
+  archivedAt DateTime?
+  archiveReason String?
+  termMonths Int @default(12)
   isActive Boolean @default(true)
   departmentId String?
   department Department? @relation(fields: [departmentId], references: [id])
@@ -556,6 +588,8 @@ model MeetingAttendance {
 }
 
 model AgendaItem {
+  kind String @default("GENERAL")
+  refId String?
   id String @id @default(uuid())
   committeeId String
   committee Committee @relation(fields: [committeeId], references: [id])
@@ -685,12 +719,19 @@ model Document {
   sizeBytes Int
   version Int @default(1)
   isConfidential Boolean @default(false)
+  data Bytes?
   uploadedById String
   createdAt DateTime @default(now())
   @@index([entity, entityId])
 }
 
 model Event {
+  registrationClosesAt DateTime?
+  seriesId String?
+  category String @default("GENERAL")
+  childrenAllowed Boolean @default(false)
+  capacity Int?
+  cancelledAt DateTime?
   id String @id @default(uuid())
   title String
   description String?
@@ -705,6 +746,8 @@ model Event {
 }
 
 model Announcement {
+  kind String @default("GENERAL")
+  refId String?
   id String @id @default(uuid())
   title String
   body String
@@ -715,10 +758,23 @@ model Announcement {
   expiresAt DateTime?
   createdById String
   createdAt DateTime @default(now())
+  authorName String?
+  authorOffice String?
+  urgent Boolean @default(false)
+  pinned Boolean @default(false)
+  archivedAt DateTime?
+  editedAt DateTime?
+  titleSw String?
+  bodySw String?
+  rsvpEnabled Boolean @default(false)
+  notifiedAt DateTime?
   @@index([publishedAt])
 }
 
 model Task {
+  status String @default("TODO")
+  checklist Json?
+  priority String @default("NORMAL")
   id String @id @default(uuid())
   title String
   assigneeId String
@@ -769,4 +825,638 @@ model AuditLog {
   createdAt DateTime @default(now())
   @@index([entity, entityId])
   @@index([createdAt])
+}
+
+enum DepartmentRole {
+  LEADER
+  ASSISTANT_LEADER
+  SECRETARY
+  TREASURER
+  COMMITTEE_MEMBER
+  MEMBER
+}
+
+enum WorkItemStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  DONE
+  BLOCKED
+  CANCELLED
+}
+
+model DepartmentMemberHistory {
+  id String @id @default(uuid())
+  departmentId String
+  department Department @relation(fields: [departmentId], references: [id])
+  memberId String
+  member Member @relation(fields: [memberId], references: [id])
+  action String
+  fromRole DepartmentRole?
+  toRole DepartmentRole?
+  reason String?
+  byId String
+  createdAt DateTime @default(now())
+  @@index([departmentId, createdAt])
+  @@index([memberId])
+}
+
+model WorkObjective {
+  id String @id @default(uuid())
+  departmentId String
+  department Department @relation(fields: [departmentId], references: [id])
+  year Int
+  title String
+  description String?
+  status WorkItemStatus @default(NOT_STARTED)
+  sortOrder Int @default(0)
+  archivedAt DateTime?
+  createdById String
+  milestones WorkMilestone[]
+  activities WorkActivity[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([departmentId, year])
+}
+
+model WorkMilestone {
+  id String @id @default(uuid())
+  objectiveId String
+  objective WorkObjective @relation(fields: [objectiveId], references: [id])
+  title String
+  dueOn DateTime @db.Date
+  status WorkItemStatus @default(NOT_STARTED)
+  completedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([objectiveId, dueOn])
+}
+
+model WorkActivity {
+  id String @id @default(uuid())
+  departmentId String
+  department Department @relation(fields: [departmentId], references: [id])
+  objectiveId String
+  objective WorkObjective @relation(fields: [objectiveId], references: [id])
+  title String
+  description String?
+  venue String?
+  startsOn DateTime @db.Date
+  endsOn DateTime? @db.Date
+  status WorkItemStatus @default(NOT_STARTED)
+  progress Int @default(0)
+  completedAt DateTime?
+  createdById String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([departmentId, startsOn])
+  @@index([objectiveId])
+}
+model Income {
+  id String @id @default(uuid())
+  receivedOn DateTime @db.Date
+  category String
+  description String?
+  amount Decimal @db.Decimal(12, 2)
+  method PaymentMethod
+  reference String
+  recordedById String
+  voidReason String?
+  voidedAt DateTime?
+  createdAt DateTime @default(now())
+}
+model Asset {
+  id String @id @default(uuid())
+  name String
+  location String?
+  quantity Int @default(1)
+  condition String @default("GOOD")
+  retiredAt DateTime?
+  createdAt DateTime @default(now())
+}
+
+model EventRegistration {
+  id String @id @default(uuid())
+  eventId String
+  userId String
+  attended Boolean @default(false)
+  createdAt DateTime @default(now())
+  @@unique([eventId, userId])
+}
+
+// ---- 3.8 recommended features (migration 0006_recommended_features) ----
+model ConsentRecord {
+  id String @id @default(uuid())
+  memberId String
+  purpose String
+  granted Boolean
+  noticeVersion String
+  source String
+  note String?
+  recordedById String?
+  createdAt DateTime @default(now())
+  @@index([memberId, purpose, createdAt])
+}
+model DataRequest {
+  id String @id @default(uuid())
+  requestNo String @unique
+  memberId String
+  type String
+  details String?
+  status String @default("OPEN")
+  response String?
+  handledById String?
+  dueAt DateTime
+  completedAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([memberId])
+  @@index([status, dueAt])
+}
+model MessageDelivery {
+  id String @id @default(uuid())
+  memberId String?
+  phone String?
+  email String?
+  kind String
+  subject String
+  body String
+  language String @default("en")
+  status String @default("PENDING")
+  attempts Int @default(0)
+  error String?
+  relatedType String?
+  relatedId String?
+  createdAt DateTime @default(now())
+  sentAt DateTime?
+  @@index([status, createdAt])
+  @@index([memberId])
+}
+model ReconciliationRun {
+  id String @id @default(uuid())
+  kind String
+  fileName String
+  fileSha256 String
+  periodStart DateTime?
+  periodEnd DateTime?
+  rows Int
+  newItems Int
+  recorded Int
+  missing Int
+  mismatched Int
+  duplicates Int
+  statementTotal Decimal @db.Decimal(14, 2)
+  systemTotal Decimal @db.Decimal(14, 2)
+  summary Json
+  createdById String
+  createdAt DateTime @default(now())
+  @@index([createdAt])
+  @@index([fileSha256])
+}
+model MembershipTransfer {
+  id String @id @default(uuid())
+  requestNo String @unique
+  direction String
+  memberId String?
+  personName String
+  phone String?
+  otherChurch String
+  otherChurchContact String?
+  reason String?
+  status String @default("REQUESTED")
+  requestedById String
+  bySelf Boolean @default(false)
+  decisionNote String?
+  decidedById String?
+  decidedAt DateTime?
+  boardMeetingId String?
+  votesFor Int?
+  votesAgainst Int?
+  votesAbstain Int?
+  letterNo String? @unique
+  letterIssuedAt DateTime?
+  completedAt DateTime?
+  cancelReason String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+  @@index([memberId])
+  @@index([status])
+}
+model MemberMilestone {
+  id String @id @default(uuid())
+  memberId String
+  type String
+  occurredOn DateTime @db.Date
+  place String?
+  officiant String?
+  notes String?
+  certificateNo String @unique
+  recordedById String
+  voidedAt DateTime?
+  voidReason String?
+  voidedById String?
+  createdAt DateTime @default(now())
+  @@index([memberId])
+}
+model NominationCycle {
+  id String @id @default(uuid())
+  title String
+  year Int
+  termStartsOn DateTime @db.Date
+  termEndsOn DateTime @db.Date
+  status String @default("OPEN")
+  closeReason String?
+  createdById String
+  activatedAt DateTime?
+  createdAt DateTime @default(now())
+  nominations Nomination[]
+}
+model Nomination {
+  id String @id @default(uuid())
+  cycleId String
+  cycle NominationCycle @relation(fields: [cycleId], references: [id])
+  officeType String
+  departmentId String?
+  committeeId String?
+  cellId String?
+  position String?
+  nomineeMemberId String
+  status String @default("NOMINATED")
+  note String?
+  decisionNote String?
+  activationNote String?
+  nominatedById String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+  @@index([cycleId])
+}
+model DutyType {
+  id String @id @default(uuid())
+  name String @unique
+  isRequired Boolean @default(false)
+  isActive Boolean @default(true)
+  sortOrder Int @default(0)
+  createdAt DateTime @default(now())
+  assignments DutyAssignment[]
+}
+model DutyService {
+  id String @id @default(uuid())
+  serviceDate DateTime @unique @db.Date
+  title String?
+  notes String?
+  status String @default("DRAFT")
+  createdById String
+  createdAt DateTime @default(now())
+  assignments DutyAssignment[]
+}
+model DutyAssignment {
+  swapNote String?
+  id String @id @default(uuid())
+  serviceId String
+  service DutyService @relation(fields: [serviceId], references: [id])
+  dutyTypeId String
+  dutyType DutyType @relation(fields: [dutyTypeId], references: [id])
+  memberId String
+  status String @default("ASSIGNED")
+  declineReason String?
+  notifiedAt DateTime?
+  remindedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+  @@unique([serviceId, dutyTypeId, memberId])
+  @@index([memberId])
+}
+model Resource {
+  id String @id @default(uuid())
+  name String @unique
+  kind String
+  capacity Int?
+  quantity Int @default(1)
+  location String?
+  notes String?
+  isActive Boolean @default(true)
+  createdAt DateTime @default(now())
+  bookings Booking[]
+}
+model Booking {
+  id String @id @default(uuid())
+  resourceId String
+  resource Resource @relation(fields: [resourceId], references: [id])
+  title String
+  startsAt DateTime
+  endsAt DateTime
+  quantity Int @default(1)
+  bookedById String
+  cellId String?
+  departmentId String?
+  status String @default("CONFIRMED")
+  cancelReason String?
+  cancelledById String?
+  createdAt DateTime @default(now())
+  @@index([resourceId, startsAt])
+  @@index([bookedById])
+}
+model PastoralAccess {
+  id String @id @default(uuid())
+  userId String
+  grantedById String
+  grantedAt DateTime @default(now())
+  revokedAt DateTime?
+  revokeReason String?
+}
+model PastoralCase {
+  id String @id @default(uuid())
+  memberId String
+  type String
+  basis String
+  status String @default("OPEN")
+  assignedToId String
+  createdById String
+  openedOn DateTime @db.Date
+  nextVisitOn DateTime? @db.Date
+  concernSealed String
+  closedAt DateTime?
+  closedReason String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+  visits PastoralVisit[]
+  sharedWithCouncil Boolean @default(false)
+  sharedAt DateTime?
+  sharedById String?
+  visitReply String?
+  visitReplyNote String?
+  proposedOn DateTime? @db.Date
+  feedbackRating Int?
+  feedbackSealed String?
+  @@index([assignedToId, status])
+  @@index([createdById])
+}
+model PastoralVisit {
+  id String @id @default(uuid())
+  caseId String
+  pastoralCase PastoralCase @relation(fields: [caseId], references: [id])
+  visitedOn DateTime @db.Date
+  visitorId String
+  notesSealed String
+  createdAt DateTime @default(now())
+  @@index([caseId])
+}
+
+model ChildDedication {
+  id String @id @default(uuid())
+  requestNo String @unique
+  memberId String?
+  childName String
+  childDob DateTime @db.Date
+  childGender String?
+  fatherName String?
+  motherName String?
+  guardianName String?
+  guardianPhone String?
+  guardianEmail String?
+  preferredOn DateTime? @db.Date
+  notes String?
+  status String @default("REQUESTED")
+  scheduledOn DateTime? @db.Date
+  place String?
+  officiant String?
+  decisionNote String?
+  decidedById String?
+  decidedAt DateTime?
+  completedAt DateTime?
+  recordedById String?
+  bySelf Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+  @@index([status])
+  @@index([memberId])
+}
+
+
+// ---- Church Board v2 (migration 0007_church_board_v2) ----
+model ChurchOffice {
+  id String @id @default(uuid())
+  memberId String
+  office String
+  title String?
+  isChair Boolean @default(false)
+  startsAt DateTime @default(now())
+  endsAt DateTime?
+  revokedAt DateTime?
+  revokeReason String?
+  addedById String
+  createdAt DateTime @default(now())
+  @@index([memberId])
+  @@index([office, revokedAt])
+}
+model ElderCharge {
+  id String @id @default(uuid())
+  elderMemberId String
+  departmentId String
+  appointedById String
+  createdAt DateTime @default(now())
+  revokedAt DateTime?
+  revokeReason String?
+  @@index([departmentId, revokedAt])
+  @@index([elderMemberId])
+}
+model MeetingRsvp {
+  id String @id @default(uuid())
+  meetingId String
+  userId String
+  status String
+  note String?
+  byId String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+  @@unique([meetingId, userId])
+}
+model AgendaReaction {
+  id String @id @default(uuid())
+  agendaItemId String
+  userId String
+  createdAt DateTime @default(now())
+  @@unique([agendaItemId, userId])
+}
+model AgendaComment {
+  id String @id @default(uuid())
+  agendaItemId String
+  userId String
+  body String
+  editedAt DateTime?
+  deletedAt DateTime?
+  deletedById String?
+  createdAt DateTime @default(now())
+  @@index([agendaItemId])
+}
+model BusinessMeeting {
+  id String @id @default(uuid())
+  title String
+  startsAt DateTime
+  venue String
+  items Json
+  note String?
+  status String @default("SCHEDULED")
+  announcementId String?
+  cancelReason String?
+  createdById String
+  createdAt DateTime @default(now())
+}
+
+
+// ---- Governance v3 (migration 0008_governance_v3) ----
+model AgendaRecusal {
+  id String @id @default(uuid())
+  agendaItemId String
+  userId String
+  note String?
+  declaredById String
+  createdAt DateTime @default(now())
+  withdrawnAt DateTime?
+  @@index([agendaItemId, withdrawnAt])
+}
+model PastoralNote {
+  id String @id @default(uuid())
+  caseId String
+  kind String
+  bodySealed String
+  authorId String
+  createdAt DateTime @default(now())
+  @@index([caseId, createdAt])
+}
+
+
+// ---- Governance v4 (migration 0009_reminders_preferences) ----
+model NotificationPreference {
+  id String @id @default(uuid())
+  userId String @unique
+  sms Boolean @default(true)
+  email Boolean @default(true)
+  reminders Boolean @default(true)
+  updatedAt DateTime @default(now()) @updatedAt
+}
+model ReminderLog {
+  key String @id
+  sentAt DateTime @default(now())
+}
+
+model AnnouncementRead {
+  id String @id @default(uuid())
+  announcementId String
+  userId String
+  rsvp String?
+  seenAt DateTime @default(now())
+  @@unique([announcementId, userId])
+}
+
+model DepartmentJoinRequest {
+  id String @id @default(uuid())
+  departmentId String
+  memberId String
+  note String?
+  status String @default("PENDING")
+  decidedById String?
+  decidedAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([departmentId, status])
+  @@index([memberId])
+}
+
+// ---- Church giving and expenses (migration 0013_church_giving_expenses) ----
+model ChurchGift {
+  id String @id @default(uuid())
+  receiptNo String @unique
+  fund String
+  memberId String?
+  contributorName String?
+  payerPhone String?
+  amount Decimal @db.Decimal(12, 2)
+  method PaymentMethod
+  status ContributionStatus @default(POSTED)
+  reference String? @unique
+  transactionId String? @unique
+  paidAt DateTime
+  selfRecorded Boolean @default(false)
+  recordedById String?
+  confirmedById String?
+  voidReason String?
+  voidedById String?
+  voidedAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([memberId])
+  @@index([fund, paidAt])
+  @@index([status])
+}
+
+model DepartmentCouncil {
+  id String @id @default(uuid())
+  departmentId String
+  leaderMemberId String
+  createdById String
+  createdAt DateTime @default(now())
+  sentAt DateTime?
+  archivedAt DateTime?
+  archiveReason String?
+  members DepartmentCouncilMember[]
+}
+
+model DepartmentCouncilMember {
+  id String @id @default(uuid())
+  councilId String
+  council DepartmentCouncil @relation(fields: [councilId], references: [id])
+  memberId String?
+  visitorName String?
+  visitorPhone String?
+  title String?
+  addedById String
+  createdAt DateTime @default(now())
+  removedAt DateTime?
+  removeReason String?
+  @@index([councilId])
+}
+
+model Expense {
+  id String @id @default(uuid())
+  voucherNo String @unique
+  category String
+  fund String
+  payee String
+  payeePhone String?
+  purpose String
+  amount Decimal @db.Decimal(12, 2)
+  paye Decimal @default(0) @db.Decimal(12, 2)
+  shif Decimal @default(0) @db.Decimal(12, 2)
+  nssf Decimal @default(0) @db.Decimal(12, 2)
+  housing Decimal @default(0) @db.Decimal(12, 2)
+  method PaymentMethod
+  reference String
+  paidOn DateTime @db.Date
+  status String @default("PENDING")
+  recordedById String
+  approvedById String?
+  approvedAt DateTime?
+  voidReason String?
+  voidedById String?
+  voidedAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([paidOn])
+  @@index([status])
+}
+model EventChild {
+  attended Boolean @default(false)
+  id String @id @default(uuid())
+  eventId String
+  parentUserId String
+  childName String
+  age Int?
+  createdAt DateTime @default(now())
+  @@unique([eventId, parentUserId, childName])
+}
+
+model Unavailability {
+  id String @id @default(uuid())
+  memberId String
+  fromDate DateTime @db.Date
+  toDate DateTime @db.Date
+  reason String?
+  createdAt DateTime @default(now())
+  @@index([memberId])
 }

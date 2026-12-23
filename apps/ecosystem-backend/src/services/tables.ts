@@ -4,7 +4,7 @@ import { HttpError } from '../middleware/errorHandler';
 
 const clean = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '');
 
-async function grid(name: string, buf: Buffer): Promise<string[][]> {
+async function grid(name: string, buf: Buffer, password?: string): Promise<string[][]> {
   if (/\.csv$/i.test(name))
     return buf.toString('utf8').split(/\r?\n/).map((l) => l.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map((c) => c.replace(/^"|"$/g, '').trim()));
   const rows: string[][] = [];
@@ -18,7 +18,10 @@ async function grid(name: string, buf: Buffer): Promise<string[][]> {
     return rows;
   }
   if (!/\.pdf$/i.test(name)) throw new HttpError(400, 'Upload an .xlsx, .csv or .pdf file');
-  const pdf = await getDocumentProxy(new Uint8Array(buf));
+  const pdf = await (getDocumentProxy as any)(new Uint8Array(buf), password ? { password } : {}).catch((e: any) => {
+    if (e?.name === 'PasswordException') throw new HttpError(400, password ? 'That PDF password is not correct' : 'This PDF is protected. Enter its password');
+    throw new HttpError(400, 'Could not read that PDF');
+  });
   let columns: number[] = [];
   for (let p = 1; p <= pdf.numPages; p++) {
     const items = ((await (await pdf.getPage(p)).getTextContent()).items as any[]).filter((i) => i.str?.trim());
@@ -46,8 +49,8 @@ async function grid(name: string, buf: Buffer): Promise<string[][]> {
 }
 
 // Finds the heading row, then returns each later row keyed by our field names.
-export async function readTable(name: string, buf: Buffer, fields: Record<string, string[]>, needed: string[]) {
-  const rows = await grid(name, buf);
+export async function readTable(name: string, buf: Buffer, fields: Record<string, string[]>, needed: string[], password?: string) {
+  const rows = await grid(name, buf, password);
   const find = (row: string[]) => Object.fromEntries(Object.entries(fields)
     .map(([key, names]) => [key, row.findIndex((c) => names.includes(clean(c)))]));
   const start = rows.findIndex((r) => needed.every((k) => find(r)[k] >= 0));

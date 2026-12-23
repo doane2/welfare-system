@@ -237,7 +237,16 @@ exports.c2bValidation = async (req, res) => {
 // ─── C2B CONFIRMATION ─────────────────────────────────────────────────────────
 exports.c2bConfirmation = async (req, res) => {
   try {
+    const forwardSecret = process.env.ECO_FORWARD_SECRET
+    if (forwardSecret && req.get("x-forward-secret") !== forwardSecret) {
+      return res.status(403).json({ ResultCode: 1, ResultDesc: "Rejected" })
+    }
+
     const { TransID, TransAmount, MSISDN, BillRefNumber } = req.body
+
+    if (TransID && await prisma.payment.findFirst({ where: { mpesaRef: TransID } })) {
+      return res.json({ ResultCode: 0, ResultDesc: "Accepted" })
+    }
 
     console.log("📲 C2B Confirmation received:", req.body)
 
@@ -281,7 +290,7 @@ exports.c2bConfirmation = async (req, res) => {
 
   } catch (error) {
     console.error("❌ c2bConfirmation error:", error.message)
-    res.json({ ResultCode: 0, ResultDesc: "Accepted" })
+    res.status(500).json({ ResultCode: 1, ResultDesc: "Failed" })
   }
 }
 

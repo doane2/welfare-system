@@ -1,0 +1,3 @@
+.mt .gx-hero { background: linear-gradient(120deg, #14324A, #1F6F6B); border-bottom: 4px solid #C08A1E; }
+.mt .gx-btn:not(.ghost):not(.light) { background: #14324A; }
+.mt input, .mt select, .mt textarea { max-width: 100%; }

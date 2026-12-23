@@ -1,0 +1,9 @@
+.ty { --ink: #14324A; --deep: #14324A; --signal: #1F6F6B; --gold: #C08A1E; --mist: #F3F6F7; }
+.ty .dx-hero { background: linear-gradient(120deg, #14324A, #1F6F6B); border-bottom: 4px solid #C08A1E; }
+.ty .dx-btn:not(.ghost):not(.danger) { background: #14324A; }
+.ty-bar { display: flex; height: 14px; border-radius: 8px; overflow: hidden; background: #e3eaec; margin: 8px 0; }
+.ty-key { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; }
+.ty-key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+.ty-line { border-top: 1px solid var(--line); padding: 12px 0; }
+.ty-req { background: #F3F6F7; border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
+.ty form.dx-row input, .ty form.dx-row select { width: auto; flex: 1 1 140px; }

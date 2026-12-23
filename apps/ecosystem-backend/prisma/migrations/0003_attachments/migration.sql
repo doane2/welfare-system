@@ -1,0 +1,1 @@
+ALTER TABLE ecosystem."Document" ADD COLUMN "data" BYTEA;

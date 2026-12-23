@@ -8,7 +8,10 @@ export const activityRoutes = Router();
 activityRoutes.use(authenticate, requireRole('CELL_LEADER', 'CELL_SECRETARY'));
 activityRoutes.param('cellId', (_req, res, next, cellId) => {
   const mine = res.locals.user.roles.some((r: any) => r.cellId === cellId && r.role.startsWith('CELL_'));
-  next(mine ? undefined : new HttpError(403, 'Not your cell'));
+  if (!mine) return next(new HttpError(403, 'Not your cell'));
+  if (_req.method === 'GET') return next();
+  prisma.prayerCell.findUnique({ where: { id: String(cellId) } })
+    .then((c) => next(c?.status === 'ACTIVE' ? undefined : new HttpError(409, 'This cell is not active')), next);
 });
 
 const day = (v: unknown) => {

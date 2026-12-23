@@ -1,0 +1,12 @@
+button, input[type=submit], [role=button] { transition: box-shadow .2s, transform .1s, opacity .2s; }
+button:not(:disabled):active { transform: scale(.97); }
+button:focus-visible { outline: 2px solid #c99a2e; outline-offset: 2px; }
+button:disabled { cursor: not-allowed; }
+[data-busy] { font-size: 0 !important; cursor: progress !important; opacity: .85; }
+[data-busy] > * { display: none !important; }
+[data-busy]::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 8px; vertical-align: -2px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: bf-spin .7s linear infinite; }
+[data-busy]::after { content: attr(data-busy); font-size: var(--bf-size, 14px); }
+[data-done=ok] { box-shadow: 0 0 0 3px rgba(47, 158, 111, .55) !important; }
+[data-done=bad] { box-shadow: 0 0 0 3px rgba(214, 69, 69, .55) !important; }
+@keyframes bf-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { [data-busy]::before { animation-duration: 2s; } button:not(:disabled):active { transform: none; } }

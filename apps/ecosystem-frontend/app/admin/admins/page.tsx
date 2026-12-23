@@ -1,3 +1,3 @@
-export default function Page() {
-  return null;
-}
+import AdminManager from '../../../components/AdminManager';
+
+export default function Page() { return <AdminManager />; }

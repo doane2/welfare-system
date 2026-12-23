@@ -1,0 +1,30 @@
+name: ecosystem-backup
+on:
+  schedule:
+    - cron: '0 23 * * *'   # 02:00 in Kenya
+  workflow_dispatch:
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Install PostgreSQL client
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-18
+      - name: Dump and encrypt
+        env:
+          DB_URL: ${{ secrets.ECO_BACKUP_DATABASE_URL }}
+          PASSPHRASE: ${{ secrets.ECO_BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          test -n "$DB_URL"
+          test -n "$PASSPHRASE"
+          url=$(printf '%s' "$DB_URL" | sed -E 's/schema=[^&]*&?//; s/[?&]$//')
+          /usr/lib/postgresql/18/bin/pg_dump --format=custom --no-owner --no-acl --schema=ecosystem "$url" \
+            | gpg --batch --symmetric --cipher-algo AES256 --passphrase-fd 3 -o ecosystem.dump.gpg 3<<<"$PASSPHRASE"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ecosystem-db-${{ github.run_id }}
+          path: ecosystem.dump.gpg
+          retention-days: 30

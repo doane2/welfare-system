@@ -1,12 +1,15 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { call } from '../../lib/api';
+import { call, download } from '../../lib/api';
+import { Bars } from '../../components/Charts';
 
+const iso = (d: Date) => d.toLocaleDateString('en-CA');
 export default function Reports() {
   const [reports, setReports] = useState<any[]>([]);
   const [cells, setCells] = useState<any[]>([]);
+  const [harambees, setHarambees] = useState<any[]>([]);
   const [preview, setPreview] = useState<any>(null);
-  const [form, setForm] = useState({ cellId: '', from: '', to: '' });
+  const [form, setForm] = useState({ cellId: '', type: 'CUSTOM', harambeeId: '', from: '', to: '' });
   const [error, setError] = useState('');
   async function run(task: () => Promise<unknown>) {
     setError('');
@@ -19,17 +22,14 @@ export default function Reports() {
       setForm((f) => ({ ...f, cellId: mine[0]?.id ?? '' }));
     });
   }, []);
-  const set = (key: string, value: string) => { setForm({ ...form, [key]: value }); setPreview(null); };
-
-  async function download(r: any) {
-    const base = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4100/api';
-    const res = await fetch(`${base}/reports/${r.id}/pdf`, { headers: { Authorization: `Bearer ${sessionStorage.getItem('token')}` } });
-    if (!res.ok) throw new Error('Download failed');
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(await res.blob());
-    link.download = `${r.reportNo}.pdf`;
-    link.click();
-  }
+  useEffect(() => { if (form.cellId) call(`/finance/${form.cellId}`).then((d) => setHarambees(d.harambees)).catch(() => {}); }, [form.cellId]);
+  const set = (change: object) => { setForm({ ...form, ...change }); setPreview(null); };
+  const pick = (type: string) => {
+    const now = new Date();
+    const start = type === 'WEEKLY' ? new Date(Date.now() - 6 * 86_400_000) : new Date(now.getFullYear(), now.getMonth(), 1);
+    set(type === 'WEEKLY' || type === 'MONTHLY' ? { type, from: iso(start), to: iso(now) } : { type });
+  };
+  const save = (r: any) => download(`/reports/${r.id}/pdf`, `${r.reportNo}.pdf`);
 
   return (
     <>
@@ -37,30 +37,31 @@ export default function Reports() {
       <p className="error">{error}</p>
       {cells.length > 0 && (
         <section>
-          <select value={form.cellId} onChange={(e) => set('cellId', e.target.value)}>
+          <select value={form.cellId} onChange={(e) => set({ cellId: e.target.value, harambeeId: '' })}>
             {cells.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
-          <input type="date" value={form.from} onChange={(e) => set('from', e.target.value)} />
-          <input type="date" value={form.to} onChange={(e) => set('to', e.target.value)} />
+          <select value={form.type} onChange={(e) => pick(e.target.value)}>
+            <option value="CUSTOM">Custom period</option><option value="WEEKLY">Weekly</option>
+            <option value="MONTHLY">Monthly</option><option value="HARAMBEE">Harambee</option>
+          </select>
+          {form.type === 'HARAMBEE' && (
+            <select value={form.harambeeId} onChange={(e) => set({ harambeeId: e.target.value })}>
+              <option value="">Choose harambee</option>
+              {harambees.map((h) => <option key={h.id} value={h.id}>{h.title}</option>)}
+            </select>
+          )}
+          <input type="date" value={form.from} onChange={(e) => set({ from: e.target.value })} />
+          <input type="date" value={form.to} onChange={(e) => set({ to: e.target.value })} />
           <button onClick={() => run(async () => setPreview(await call(`/reports/${form.cellId}/preview`, form)))}>Preview</button>
           {preview && (
             <>
-              <h3>Draft: {preview.cell}, {preview.from} to {preview.to}</h3>
-              <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', textAlign: 'left' }}>
-                  <thead><tr><th>Date</th><th>Receipt</th><th>Purpose</th><th>KES</th></tr></thead>
-                  <tbody>
-                    {preview.entries.map((x: any) => (
-                      <tr key={x.receipt}><td>{x.date}</td><td>{x.receipt}</td><td>{x.purpose}</td><td>{x.amount.toLocaleString()}</td></tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <p>{preview.entries.length} entries, total KES {preview.total.toLocaleString()}</p>
+              <h3>Draft: KES {preview.total.toLocaleString()} from {preview.count} contributions</h3>
+              <Bars rows={preview.byPurpose} />
+              <button className="quiet" onClick={() => run(async () => { await call(`/reports/${form.cellId}/save`, form); setPreview(null); })}>Save draft</button>
               <button onClick={() => run(async () => {
                 const made = await call(`/reports/${form.cellId}/publish`, form);
                 setPreview(null);
-                await download(made);
+                await save(made);
               })}>Download and Publish</button>
             </>
           )}
@@ -68,16 +69,19 @@ export default function Reports() {
       )}
       {reports.map((r) => (
         <section key={r.id}>
-          {r.reportNo} · {r.cell.name} · {r.periodStart.slice(0, 10)} to {r.periodEnd.slice(0, 10)}{' '}
-          <button onClick={() => run(() => download(r))}>Download</button>
+          {r.reportNo} | {r.cell.name} | {r.periodStart.slice(0, 10)} to {r.periodEnd.slice(0, 10)}{' '}
+          {r.status === 'DRAFT'
+            ? <button onClick={() => run(async () => save(await call(`/reports/${r.cellId}/publish`, { draftId: r.id, type: r.type, harambeeId: r.harambeeId, from: r.periodStart.slice(0, 10), to: r.periodEnd.slice(0, 10) })))}>Publish draft</button>
+            : <button onClick={() => run(() => save(r))}>Download PDF</button>}
           {cells.some((c) => c.id === r.cellId) && (
-            <button onClick={() => {
+            <button className="quiet" onClick={() => {
               const reason = prompt('Reason for withdrawing');
               if (reason) run(() => call(`/reports/withdraw/report/${r.id}`, { reason }));
             }}>Withdraw</button>
           )}
         </section>
       ))}
+      {!reports.length && <p>No published reports yet.</p>}
     </>
   );
 }

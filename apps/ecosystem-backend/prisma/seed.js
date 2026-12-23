@@ -19,6 +19,12 @@ async function main() {
   if (!email || !phone || !password || password.length < 12) {
     throw new Error('Set ECO_PRIMARY_ADMIN_EMAIL, _PHONE and _PASSWORD (12+ characters) in .env');
   }
+  if (!/^[a-z0-9](?:[a-z0-9._%+-]{0,62}[a-z0-9])?@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/.test(email.trim().toLowerCase())) {
+    throw new Error('ECO_PRIMARY_ADMIN_EMAIL is not a valid email address');
+  }
+  if (!/^[A-Za-z0-9!@#$%^&*_\-+=.?]{12,64}$/.test(password)) {
+    throw new Error('ECO_PRIMARY_ADMIN_PASSWORD must be 12 to 64 characters: letters, numbers and ! @ # $ % ^ & * _ - + = . ? only');
+  }
 
   if (!(await prisma.user.findFirst({ where: { isPrimary: true } }))) {
     await prisma.user.create({

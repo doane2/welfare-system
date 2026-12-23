@@ -12,7 +12,10 @@ financeRoutes.use(authenticate, requireRole('CELL_LEADER', 'CELL_SECRETARY'));
 financeRoutes.param('cellId', (_req, res, next, cellId) => {
   const mine = res.locals.user.roles.some(
     (r: { role: string; cellId: string | null }) => r.cellId === cellId && r.role.startsWith('CELL_'));
-  next(mine ? undefined : new HttpError(403, 'Not your cell'));
+  if (!mine) return next(new HttpError(403, 'Not your cell'));
+  if (_req.method === 'GET') return next();
+  prisma.prayerCell.findUnique({ where: { id: String(cellId) } })
+    .then((c) => next(c?.status === 'ACTIVE' ? undefined : new HttpError(409, 'This cell is not active')), next);
 });
 
 const money = (v: unknown) => {
@@ -58,10 +61,20 @@ financeRoutes.post('/:cellId/harambees', async (req, res) => {
     data: {
       cellId: String(req.params.cellId), title, targetAmount: money(req.body.targetAmount),
       startsOn: new Date(), status: 'OPEN', createdById: res.locals.user.id,
+      purpose: String(req.body.purpose ?? '').trim() || null,
+      endsOn: Date.parse(req.body.endsOn) ? new Date(req.body.endsOn) : null,
     },
   });
   await audit(res.locals.user.id, 'HARAMBEE_CREATE', 'Harambee', h.id);
   res.status(201).json(h);
+});
+
+financeRoutes.post('/:cellId/harambees/:id/close', async (req, res) => {
+  const { cellId, id } = req.params as Record<string, string>;
+  const { count } = await prisma.harambee.updateMany({ where: { id, cellId, status: 'OPEN' }, data: { status: 'CLOSED' } });
+  if (!count) throw new HttpError(409, 'That harambee is not open');
+  await audit(res.locals.user.id, 'HARAMBEE_CLOSE', 'Harambee', id);
+  res.json({ ok: true });
 });
 
 financeRoutes.post('/:cellId/pledges', async (req, res) => {

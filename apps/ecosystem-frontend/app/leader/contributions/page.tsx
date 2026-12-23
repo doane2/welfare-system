@@ -1,6 +1,9 @@
 'use client';
+import { Card, Empty } from '../../../components/ui';
+import { Donut, HBars } from '../../../components/Charts';
 import { useEffect, useState } from 'react';
 import { call, download } from '../../../lib/api';
+import LeaderPrompt from '../../../components/LeaderPrompt';
 
 export default function Contributions() {
   const [cells, setCells] = useState<any[]>([]);
@@ -17,6 +20,12 @@ export default function Contributions() {
     call('/my-cells').then((c) => { setCells(c); setCellId(c[0]?.id ?? ''); }).catch((e) => setError(e.message));
   }, []);
   useEffect(() => { load(cellId).catch((e) => setError(e.message)); }, [cellId]);
+  // Live: harambee totals refresh every 10 seconds while the tab is open.
+  useEffect(() => {
+    if (!cellId) return;
+    const t = setInterval(() => { if (document.visibilityState === 'visible') load(cellId).catch(() => {}); }, 10000);
+    return () => clearInterval(t);
+  }, [cellId]);
 
   const submit = (path: string) => (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -33,22 +42,32 @@ export default function Contributions() {
 
   return (
     <>
+      <div className="gx-hero"><h2>Contributions</h2><p>Harambees, pledges, cash and receipts for your cell.</p></div>
       <p><a href="/leader">Back to members</a></p>
       <select value={cellId} onChange={(e) => setCellId(e.target.value)}>
         {cells.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
       </select>
       <p className="error">{error}</p>
+      <LeaderPrompt cellId={cellId} members={members} harambees={data.harambees} onDone={() => load(cellId)} />
+      <div className="gx-grid2">
+        <Card title="Harambee progress">
+          {data.harambees.length ? <HBars max={100} suffix="%" rows={data.harambees.map((h: any) => ({ label: h.title, value: h.target ? Math.round((h.raised / h.target) * 100) : 0, color: '#c99a2e' }))} /> : <Empty>No harambees yet.</Empty>}
+        </Card>
+        <Card title="Entries by status">
+          <Donut sub="entries" data={[['POSTED', 'Posted', '#2f9e6f'], ['PENDING_CONFIRMATION', 'To confirm', '#e08a1e'], ['VOIDED', 'Voided', '#9fb3c8']].map(([s, name, color]) => ({ label: name, color, value: data.contributions.filter((c: any) => c.status === s).length }))} />
+        </Card>
+      </div>
       <section>
         <h3>Harambees</h3>
         {data.harambees.map((h: any) => (
           <p key={h.id}>
             <b>{h.title}</b>: KES {h.raised.toLocaleString()} of {h.target.toLocaleString()} · pledged {h.pledged.toLocaleString()}<br />
-            <progress value={h.raised} max={h.target} />
+            <progress value={h.raised} max={h.target} /> {h.status === 'OPEN' ? <button onClick={() => confirm(`Close ${h.title}?`) && run(() => call(`/finance/${cellId}/harambees/${h.id}/close`, {}))}>Close</button> : 'Closed'}
           </p>
         ))}
         <form onSubmit={submit('harambees')}>
           <input name="title" placeholder="New harambee title" required />
-          <input name="targetAmount" placeholder="Target (KES)" required />
+          <input name="targetAmount" placeholder="Target (KES)" required /><input name="purpose" placeholder="Purpose" /><label>Ends <input name="endsOn" type="date" /></label>
           <button>Create</button>
         </form>
       </section>
@@ -75,7 +94,7 @@ export default function Contributions() {
         <h3>Entries</h3>
         {data.contributions.map((c: any) => (
           <p key={c.id}>
-            {c.receiptNo} · {c.contributorName} · KES {Number(c.amount).toLocaleString()} · {c.status.replace('_', ' ')}{' '}
+            {c.receiptNo} · {c.contributorName} · {c.method} {c.mpesaCode} · KES {Number(c.amount).toLocaleString()} · {c.status.replace('_', ' ')}{' '}
             {c.status !== 'VOIDED' && !c.memberId && (
               <select aria-label="Member" value=""
                 onChange={(e) => e.target.value && run(() => call(`/finance/${cellId}/contributions/${c.id}/member`, { memberId: e.target.value }))}>

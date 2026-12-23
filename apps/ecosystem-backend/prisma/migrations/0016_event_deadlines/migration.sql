@@ -1,0 +1,1 @@
+ALTER TABLE "ecosystem"."Event" ADD COLUMN "registrationClosesAt" TIMESTAMP(3);
